@@ -1,0 +1,161 @@
+"use client";
+
+import { useState } from "react";
+
+type StudioStatus = {
+  provider: "mock" | "gemini";
+  model: string;
+  voice: string;
+  language: string;
+  keyCount: number;
+  geminiReady: boolean;
+  enabled: boolean;
+  message: string;
+};
+
+export default function Home() {
+  const [password, setPassword] = useState("");
+  const [connected, setConnected] = useState(false);
+  const [status, setStatus] = useState<StudioStatus | null>(null);
+  const [credentialIndex, setCredentialIndex] = useState(0);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [audioUrl, setAudioUrl] = useState("");
+  const [audioName, setAudioName] = useState("cadas-voice.wav");
+
+  async function connect() {
+    setError("");
+    try {
+      const response = await fetch("/api/status", { headers: { "x-studio-password": password } });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Tidak dapat masuk ke studio.");
+      setStatus(data);
+      setConnected(true);
+      setNotice(data.message);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Tidak dapat masuk ke studio.");
+    }
+  }
+
+  async function generate() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-studio-password": password },
+        body: JSON.stringify({ text, credentialIndex })
+      });
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || "Produksi audio gagal.");
+      }
+      const blob = await response.blob();
+      if (!blob.size || blob.type !== "audio/wav") throw new Error("Hasil bukan audio WAV yang valid.");
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      setAudioUrl(URL.createObjectURL(blob));
+      const header = response.headers.get("content-disposition") || "";
+      const match = header.match(/filename="([^"]+)"/);
+      setAudioName(match?.[1] || "cadas-voice.wav");
+      setNotice("Audio selesai dibuat: " + blob.size.toLocaleString("id-ID") + " byte, " + (response.headers.get("x-tts-segments") || "?") + " segmen.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Terjadi kesalahan saat produksi.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!connected) return (
+    <main className="wrap">
+      <div className="panel login">
+        <div className="brand"><div className="logo">C</div><div><div className="eyebrow">INTERNAL PRODUCTION TOOL</div><b>CADAS Voice Studio</b></div></div>
+        <h1 className="title">Studio produksi suara.</h1>
+        <p className="sub">Masuk sebagai operator dewasa untuk membuat narasi, memeriksa audio, dan mengunduh hasil produksi.</p>
+        <div className="field"><label>Password operator</label><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === "Enter" && connect()} placeholder="Masukkan password studio" autoComplete="current-password" /></div>
+        <button className="btn" onClick={connect}>Masuk studio</button>
+        {error && <p className="notice error" style={{marginTop:14}}>{error}</p>}
+        <p className="foot">API key hanya digunakan di server. Jangan bagikan akses studio kepada siswa.</p>
+      </div>
+    </main>
+  );
+
+  const count = text.length;
+  const segments = Math.max(1, Math.ceil(count / 3500));
+
+  return (
+    <main className="wrap">
+      <header className="top">
+        <div className="brand"><div className="logo">C</div><div><div className="eyebrow">CADAS · CONTENT PRODUCTION</div><div style={{fontWeight:800,fontSize:20}}>Voice Studio</div></div></div>
+        <span className="status">{status?.provider === "mock" ? "SIMULATION MODE" : status?.geminiReady ? "GEMINI READY" : "GEMINI LOCKED"}</span>
+      </header>
+      <div style={{marginBottom:24}}>
+        <h1 className="title">Buat narasi yang siap dipakai.</h1>
+        <p className="sub">Produksi audio untuk video penjelasan, materi HTML, instruksi, dan konten pembelajaran CADAS.</p>
+      </div>
+      {status?.provider === "gemini" && !status.geminiReady && <div className="notice warning">Gemini terkunci. {status.message}</div>}
+      {status?.provider === "mock" && <div className="notice warning">Mode simulasi aktif. Audio yang dibuat berupa nada uji, bukan suara Kore/Gemini.</div>}
+      {notice && <div className="notice">{notice}</div>}
+      {error && <div className="notice error">{error}</div>}
+
+      <div className="grid">
+        <section className="panel">
+          <h2>01 · Naskah narasi</h2>
+          <p className="hint">Tempel naskah yang telah disetujui guru. Naskah dipisah menjadi segmen di server tanpa diringkas atau ditulis ulang.</p>
+          <div className="field">
+            <label>Isi naskah · Bahasa Indonesia</label>
+            <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={"Selamat datang di CADAS!\n\nHari ini kita akan belajar nilai tempat..."} maxLength={30000} />
+          </div>
+          <div className="row">
+            <div className="metric"><b>{count.toLocaleString("id-ID")}</b><span>Karakter</span></div>
+            <div className="metric"><b>{segments}</b><span>Estimasi segmen</span></div>
+          </div>
+          <div className="divider" />
+          <div className="actions">
+            <button className="btn" onClick={generate} disabled={busy || !text.trim() || !status?.enabled}>{busy ? "Memproduksi…" : "▶ Produksi audio"}</button>
+            <button className="btn ghost" onClick={() => {setText("");setError("");setNotice("");}}>Bersihkan naskah</button>
+          </div>
+          {audioUrl && <div style={{marginTop:22}}>
+            <h2>Hasil produksi <span className="pill">WAV</span></h2>
+            <audio className="audio" controls src={audioUrl} />
+            <div className="actions"><a className="btn secondary" href={audioUrl} download={audioName}>Unduh audio WAV</a></div>
+          </div>}
+        </section>
+
+        <aside className="stack">
+          <section className="panel">
+            <h2>02 · Pengaturan suara</h2>
+            <p className="hint">Default produksi yang dipilih untuk CADAS.</p>
+            <div className="field"><label>Model</label><input readOnly value={status?.model || "gemini-3.8-flash-lite-tts"} /></div>
+            <div className="field"><label>Voice preset</label><input readOnly value={status?.voice || "Kore"} /></div>
+            <div className="field"><label>Bahasa</label><input readOnly value={status?.language || "Bahasa Indonesia (deteksi otomatis)"} /></div>
+            {status?.provider === "gemini" && <div className="field">
+              <label>Project Google AI Studio · pilih manual</label>
+              <select value={credentialIndex} onChange={(e) => setCredentialIndex(Number(e.target.value))}>
+                {Array.from({length:status.keyCount}, (_, i) => <option value={i} key={i}>Project / Key {String(i + 1).padStart(3, "0")}</option>)}
+              </select>
+              <p className="small">Satu job menggunakan satu project. Jika terkena kuota/429, job berhenti tanpa berpindah project.</p>
+            </div>}
+            <div className="divider" />
+            <div className="metrics">
+              <div className="metric"><b>{status?.keyCount || 0}</b><span>Key terkonfigurasi</span></div>
+              <div className="metric"><b>{status?.provider === "gemini" ? "API" : "Mock"}</b><span>Provider</span></div>
+              <div className="metric"><b>Kore</b><span>Suara default</span></div>
+            </div>
+          </section>
+          <section className="panel">
+            <h2>03 · Pemeriksaan mutu</h2>
+            <p className="hint">Audio harus diperiksa sebelum dipakai pada materi atau video pembelajaran.</p>
+            <div className="checks">
+              {["Pelafalan angka, istilah, dan tanda baca benar","Tidak ada kata yang hilang atau ditambahkan","Tempo, intonasi, serta jeda nyaman didengar","Awal dan akhir segmen tidak terpotong","Audio final sudah didengar ulang reviewer"].map((label) => <label className="check" key={label}><input type="checkbox" /><span>{label}</span></label>)}
+            </div>
+            <p className="small">Studio tidak otomatis menyetujui audio. Keputusan akhir berada pada guru/operator CADAS.</p>
+          </section>
+        </aside>
+      </div>
+      <footer className="foot">CADAS Voice Studio · alat internal operator · kredensial hanya dipakai server-side · audio tidak disimpan permanen server.</footer>
+    </main>
+  );
+}

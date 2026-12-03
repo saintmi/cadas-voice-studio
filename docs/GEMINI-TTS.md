@@ -1,61 +1,39 @@
-# Gemini TTS — model and policy notes
+# Gemini TTS — CADAS Voice Studio default configuration
 
-Checked against Google's published Gemini API documentation on 4 December 2026.
+Verified against Google's Gemini Developer API documentation on 4 December 2026.
 
-## Candidate models
+## Selected model and voice
 
-The Google pricing documentation currently lists these useful free-tier TTS candidates:
+| Setting | Value |
+|---|---|
+| Model | \`gemini-3.8-flash-lite-tts\` |
+| Voice | \`Kore\` |
+| Language | Bahasa Indonesia; automatic language detection |
+| Output | WAV, 16-bit PCM, 24 kHz mono by default |
+| API | Gemini Developer API, Interactions endpoint |
 
-| Model ID | Free tier | Intended evaluation |
-|---|---|---|
-| `gemini-3.8-flash-tts` | Standard input/output marked free | Primary quality candidate; studio-grade fidelity and long-form stability |
-| `gemini-3.8-flash-lite-tts` | Standard input/output marked free | Efficiency / throughput candidate |
-| `gemini-2.5-flash-preview-tts` | Standard input/output marked free | Compatibility candidate; preview-model limits and lifecycle must be monitored |
-| `gemini-2.5-pro-preview-tts` | No free tier listed | Paid-only comparison candidate |
+Google describes Flash-Lite TTS as optimized for high throughput, low latency and cost-efficient speech generation. The Kore preset is one of the prebuilt voices; its listed characteristic is "Firm". Indonesian is one of the supported languages.
 
-The exact available model IDs and prices must be refreshed from the official pricing page before each production release. Preview models can change and may have more restrictive rate limits.
+## Request path
 
-## Free tier is not a daily token allowance guarantee
+Server calls \`POST https://generativelanguage.googleapis.com/v1beta/interactions\` using the selected project key in the \`x-goog-api-key\` header. The request specifies \`response_format: { type: "audio" }\` and \`generation_config.speech_config: [{ voice: "Kore" }]\`. The audio is returned in \`output_audio.data\` as base64 and validated as RIFF/WAVE before it is accepted.
 
-Google publishes per-model rates and project-specific limits. Do not assume a fixed free daily token amount shared by every project. For each project, check AI Studio's Rate Limits and Usage views and record RPM, TPM and RPD where available. Quotas can change.
+## Free Tier / quota
 
-## Data handling
+Google currently lists Standard input and output for this model as free of charge on Free Tier. Actual request limits are per project and are shown by AI Studio. Pricing does not guarantee a fixed daily token allowance shared by each project. Check RPM, TPM and RPD for each project. Free Tier content may be used to improve Google's products; never submit student personal or confidential data.
 
-Google's current Gemini API Additional Terms say unpaid Services can use prompts and responses to improve Google products and that human reviewers may process submitted content. Never submit personal, confidential or sensitive student information through the unpaid service. Production scripts must be sanitized.
+## Multi-project behavior
 
-## Commercial / child-audience policy gate
+The application can store up to 150 key values in \`GEMINI_API_KEYS_JSON\` and lets the operator select one project for one production job. A 429/quota error stops that job. There is no automatic key rotation, quota pooling or failover. Separate projects must not be combined to circumvent documented limitations; ask Google for express approval before centralized multi-project production.
 
-The Gemini API Additional Terms effective 23 March 2026 say:
-- API users must be at least 18.
-- The Services will not be used as part of an API Client directed toward or likely to be accessed by people under 18.
-- AI Studio / Gemini API are intended for developers building for professional or business purposes, not consumer use.
+## Policy gate
 
-CADAS serves school-age learners. The planned studio is adult-operated and offline from the student runtime, but its output may be placed in student-facing learning content. This distinction is not explicitly resolved by the text of the terms. Obtain written confirmation from Google before enabling Gemini production generation for CADAS assets. Until then the provider adapter remains disabled for production.
-
-## Multi-project / multiple-key policy gate
-
-Google API Terms §2(d) say developers must not attempt to circumvent documented API limitations; exceeding a limit requires Google's express consent. Google staff have also stated that Gemini API rate limits are per project, not per key.
-
-The existence of 150 separate AI Studio projects does not by itself establish permission to aggregate their free quotas for one workload. Do not automatically rotate among projects when one reaches a limit. Obtain written approval from Google for the intended centralized use before using a multi-project pool to increase one production workload.
-
-A future project registry may inventory separately authorized projects, record their observed quota and health, and route jobs only within the use Google has approved. It must not be an automatic quota-evasion mechanism.
+Google's Gemini API Additional Terms effective 23 March 2026 restrict use as part of an API Client directed toward or likely to be accessed by people under 18. CADAS serves school-age learners. This studio is adult-operated and is not installed in the student app, but whether making audio assets for later use in student materials is permitted must be confirmed in writing by Google. Live calls stay disabled until that confirmation is obtained.
 
 ## Official references
 
-- [Gemini API Additional Terms of Service](https://ai.google.dev/gemini-api/terms)
-- [Gemini Developer API pricing](https://ai.google.dev/gemini-api/docs/pricing)
+- [Speech generation (Gemini Developer API)](https://ai.google.dev/gemini-api/docs/speech-generation)
+- [Pricing](https://ai.google.dev/gemini-api/docs/pricing)
+- [Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
+- [Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms)
 - [Google APIs Terms of Service](https://developers.google.com/terms)
-- [Gemini API rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
-- [Google AI Developers Forum: project vs API-key limits](https://discuss.ai.google.dev/t/are-the-gemini-api-limits-per-project-account-or-per-key/92758)
-
-## Audio quality evaluation
-
-When authorization is confirmed, compare candidate models using the same approved Indonesian script:
-- lexical accuracy, especially mathematical notation and numbers;
-- natural Indonesian pronunciation and prosody;
-- consistency across segment boundaries;
-- controllability of teacher tone, emphasis and pauses;
-- artifacts, clipping, silence and output completeness;
-- regeneration consistency.
-
-Store the exact script version and generation settings with every accepted audio asset.

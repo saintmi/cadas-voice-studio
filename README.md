@@ -1,47 +1,77 @@
 # CADAS Voice Studio
 
-Studio internal untuk produksi narasi pembelajaran menggunakan provider Text-to-Speech, dengan Gemini sebagai kandidat utama setelah pemeriksaan kebijakan dan akses.
+Studio internal untuk produksi narasi pembelajaran CADAS.
 
-## Status — 4 Desember 2026
+## Default engine
 
-Repository sudah memiliki dokumen arsitektur, model TTS, keamanan kredensial, dan checklist deployment. Belum ada aplikasi UI/API, database, penyimpanan audio, integrasi Gemini, ataupun deployment Vercel.
+- Model: \`gemini-3.8-flash-lite-tts\`
+- Prebuilt voice: \`Kore\`
+- Bahasa: Bahasa Indonesia; dideteksi otomatis dari naskah.
+- Output: WAV 16-bit PCM, default 24 kHz mono.
+- API: Gemini Developer API Interactions endpoint.
 
-**Gemini production integration is gated.** Google Gemini API Additional Terms effective 23 March 2026 restrict use as part of API Clients directed toward or likely to be accessed by individuals under 18. Karena CADAS digunakan siswa, penggunaan Gemini untuk membuat aset audio yang kemudian dipakai di materi siswa harus diklarifikasi tertulis kepada Google. Sampai jelas, Gemini production calls tetap nonaktif.
+## Fitur saat ini
 
-## Prinsip produk
+- Aplikasi Next.js dengan tampilan studio produksi.
+- Password operator; request TTS berjalan server-side.
+- Mode \`mock\` untuk menguji UI, API, segmentasi, WAV, preview dan download tanpa memanggil Google.
+- Mode Gemini terkunci oleh dua flag kebijakan.
+- Satu environment variable \`GEMINI_API_KEYS_JSON\` menampung hingga 150 key project.
+- Operator memilih satu project secara eksplisit untuk setiap job.
+- Naskah panjang dipisah menjadi segmen, disintesis berurutan, lalu digabung dengan jeda 280 ms.
+- Jika terjadi 429/kuota, job berhenti. Tidak ada auto-rotation/failover lintas project.
+- Hasil dapat dipreview dan diunduh. Saat ini audio tidak disimpan permanen di server.
 
-- Aplikasi produksi internal untuk operator dewasa; bukan aplikasi siswa dan tidak menyediakan akses Gemini API langsung kepada siswa.
-- API key hanya digunakan di server. Jangan pernah meletakkan key di browser, source code, issue, log, atau commit.
-- Studio dapat menginventarisasi beberapa project Google AI Studio yang memang dimiliki/diotorisasi, dan mencatat status serta penggunaan per project.
-- Kuota berlaku pada tingkat project, bukan per API key. Jangan melakukan rotasi otomatis antarp-project untuk menghindari batas kuota; penggunaan satu pool terpusat untuk meningkatkan throughput perlu persetujuan Google.
-- Model TTS harus diuji per project. Harga Free Tier tidak menjamin setiap project memiliki kuota atau akses model yang sama.
-- File audio harus bisa dipreview, diunduh, dan ditinjau manusia sebelum dipakai.
-- Free Tier dapat menggunakan konten untuk peningkatan produk Google; jangan kirim data pribadi, rahasia, atau sensitif siswa.
+## Local setup
 
-## Rencana fase
+\`\`\`bash
+npm install
+cp .env.example .env.local
+npm run dev
+\`\`\`
 
-1. Foundation: UI studio, server-side provider adapter, audio WAV, validasi input.
-2. Key management: penyimpanan key terenkripsi dan metadata project; status per-model; kontrol batas pemakaian.
-3. Batch production: antrean pekerjaan, segmentasi naskah, retry yang taat rate limit, hasil per segmen.
-4. Quality control: preview, perbandingan voice/model, checklist review, ekspor WAV/MP3 dan metadata.
-5. Deployment: Vercel + database persisten + authentication admin.
+Atur \`STUDIO_ACCESS_PASSWORD\` ke secret acak minimal 16 karakter. Default provider adalah \`mock\`; mode ini menghasilkan nada uji, bukan suara AI.
 
-## Catatan kepatuhan
+Untuk pengujian Gemini setelah semua syarat kebijakan diklarifikasi, ubah environment lokal/server:
 
-- Gemini API Additional Terms effective 23 March 2026: pengguna API harus berusia 18+ dan layanan tidak boleh digunakan sebagai bagian dari website/aplikasi/layanan yang ditujukan kepada atau kemungkinan diakses individu di bawah 18 tahun.
-- Studio ini dirancang sebagai alat authoring internal untuk orang dewasa dan bukan runtime TTS di aplikasi siswa. Namun, apakah penggunaan Gemini untuk menghasilkan aset audio yang nantinya dipublikasikan dalam materi CADAS siswa diperbolehkan belum dapat dipastikan dari teks ketentuan. Minta konfirmasi tertulis dari Google sebelum mengaktifkan Gemini untuk produksi CADAS.
-- Google APIs Terms §2(d) melarang upaya mengakali batas API. Karena itu, 150 project tidak otomatis dapat diperlakukan sebagai 150x kuota untuk satu workload. Jangan mengaktifkan automatic cross-project quota rotation tanpa persetujuan tertulis Google.
-- Free Tier menyatakan konten yang dikirim dan dihasilkan dapat digunakan untuk peningkatan produk Google; jangan kirim informasi sensitif, rahasia, atau data pribadi siswa.
+\`\`\`env
+TTS_PROVIDER=gemini
+GEMINI_TTS_MODEL=gemini-3.8-flash-lite-tts
+GEMINI_TTS_VOICE=Kore
+GEMINI_TTS_ENABLED=true
+GEMINI_POLICY_APPROVED=true
+GEMINI_API_KEYS_JSON='["KEY_FROM_PROJECT_001","KEY_FROM_PROJECT_002"]'
+\`\`\`
 
-## Dokumen
+Array JSON boleh berisi hingga 150 string key. Simpan key nyata hanya di \`.env.local\` atau Vercel Environment Variables. Jangan pernah commit key ke GitHub atau mengirimkannya melalui chat.
 
-- [Arsitektur](docs/ARCHITECTURE.md)
-- [Model dan API TTS](docs/GEMINI-TTS.md)
-- [Keamanan key](docs/KEY-SECURITY.md)
-- [Checklist deployment](docs/DEPLOYMENT.md)
+## Policy gate
 
-## Development
+Google Gemini API Additional Terms efektif 23 Maret 2026 membatasi penggunaan API sebagai bagian dari API Client yang ditujukan kepada atau kemungkinan diakses individu di bawah 18 tahun. CADAS digunakan oleh siswa usia sekolah. Studio ini adalah alat authoring internal untuk operator dewasa, bukan runtime TTS siswa; namun penggunaan untuk menghasilkan aset yang kemudian dipakai di materi siswa harus mendapat klarifikasi tertulis Google terlebih dahulu. Maka integrasi Gemini dinonaktifkan secara default.
 
-Prasyarat: Node.js 20+ dan npm.
+Google juga melarang upaya mengakali batas API. Memiliki banyak project tidak dengan sendirinya memberi izin untuk menggabungkan kuota Free Tier menjadi satu pool produksi. Jangan mengaktifkan automatic project rotation atau perpindahan ketika 429. Minta persetujuan eksplisit Google untuk pola pemakaian lintas project.
 
-Belum tersedia aplikasi yang dapat dijalankan. Fondasi UI dan API akan dibuat setelah keputusan stack, autentikasi, database, object storage, serta policy gate dikunci. Jangan menambahkan secret ke repository.
+Free Tier dapat menggunakan konten permintaan dan keluaran untuk peningkatan produk Google. Jangan kirim data pribadi siswa, data akademik individual, atau informasi rahasia.
+
+## Commands
+
+\`\`\`bash
+npm test
+npm run typecheck
+npm run build
+\`\`\`
+
+## Implementation status
+
+- [x] UI, adult operator access gate, server endpoints
+- [x] Gemini model/voice defaults and Interactions API adapter
+- [x] Mock audio workflow and WAV utilities
+- [x] Transcript segmentation and chunk merge
+- [x] Server-side key list up to 150; explicit project selection; no auto-rotation
+- [ ] Local install/test/build (network package registry unavailable during initial work)
+- [ ] Live Gemini backtest with authorized credentials
+- [ ] Google written policy clarification
+- [ ] Persistent database, object storage, and production audit history
+- [ ] Vercel deployment
+
+A successful Vercel build does not mean that Google has approved Gemini use for CADAS student-facing assets.
