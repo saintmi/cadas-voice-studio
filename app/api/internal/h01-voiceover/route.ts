@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
+import { gunzipSync } from "node:zlib";
 import { put } from "@vercel/blob";
 import { getApiKeys, getStudioConfig } from "@/lib/config";
 import { synthesizeGemini } from "@/lib/gemini";
@@ -26,9 +27,11 @@ export async function GET(request: NextRequest) {
     if(config.providerMode!=="gemini" || !config.enabled || !config.internalStudioOnly) {
       return NextResponse.json({error:"Gemini voice production is not enabled for the adult-operated internal studio."},{status:423});
     }
-    const encoded=params.get("srt");
-    if(!encoded || encoded.length>14000) return NextResponse.json({error:"SRT payload missing or too large."},{status:400});
-    const srtText=Buffer.from(encoded,"base64").toString("utf8");
+    const encoded=params.get("srtz");
+    if(!encoded || encoded.length>8000) return NextResponse.json({error:"Compressed SRT payload missing or too large."},{status:400});
+    const packed=Buffer.from(encoded.replace(/-/g,"+").replace(/_/g,"/"),"base64");
+    const srtText=gunzipSync(packed).toString("utf8");
+    if(srtText.length>12000) return NextResponse.json({error:"Expanded SRT payload is too large."},{status:413});
     const cues=parseSrt(srtText);
     if(cues.length>60) return NextResponse.json({error:"Too many subtitle cues."},{status:413});
     const groups=groupSrtCues(cues,8000);
