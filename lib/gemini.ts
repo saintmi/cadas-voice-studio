@@ -4,14 +4,14 @@ import { wrapPcmAsWav } from "@/lib/wav";
 type AudioContent={type?:string;data?:string;mime_type?:string;mimeType?:string};
 type InteractionsResponse={output_audio?:AudioContent;steps?:Array<{type?:string;content?:AudioContent[]}>};
 
-export async function synthesizeGemini(text:string,apiKey:string):Promise<Buffer>{
+export async function synthesizeGemini(text:string,apiKey:string,paceHint?:string):Promise<Buffer>{
   const config=getStudioConfig();
   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
     method:"POST",
     headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
     body:JSON.stringify({
       model:config.model,
-      input:"Read the following Indonesian narration in a warm, clear, friendly teacher voice at a moderate pace. Preserve the exact wording; do not summarize, translate, add, or omit any words:\n\n"+text,
+      input:"Read the following Indonesian narration in a warm, clear, friendly teacher voice. "+(paceHint ?? "Use a natural, moderate pace.")+" Preserve the exact wording; do not summarize, translate, add, or omit any words:\n\n"+text,
       response_format:{type:"audio"},
       generation_config:{speech_config:[{voice:config.voice}]}
     })
