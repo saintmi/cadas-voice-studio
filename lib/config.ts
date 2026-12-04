@@ -24,7 +24,7 @@ function isPlaceholder(value: string): boolean {
  * GEMINI_API_KEYS_JSON remains supported as a backwards-compatible fallback.
  * Indexed variables take precedence when at least one non-placeholder is set.
  */
-export function readApiKeys(env: NodeJS.ProcessEnv = process.env): ApiKeyEntry[] {
+export function readApiKeys(env: Record<string, string | undefined> = process.env): ApiKeyEntry[] {
   const outOfRange = Object.keys(env)
     .map((name) => /^GOOGLE_API_KEY_(\d+)$/.exec(name))
     .filter((match): match is RegExpExecArray => Boolean(match))
