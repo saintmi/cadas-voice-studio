@@ -1,5 +1,7 @@
 export type ProviderMode = "mock" | "gemini";
 export type ApiKeyEntry = { slot: number; key: string };
+export type DuplicateKeySlot = { slot: number; duplicateOf: number };
+export type ApiKeyReadResult = { keys: ApiKeyEntry[]; duplicates: DuplicateKeySlot[] };
 
 function parseBoolean(value: string | undefined, fallback = false): boolean {
   if (value == null || value.trim() === "") return fallback;
@@ -21,10 +23,10 @@ function isPlaceholder(value: string): boolean {
  * ...
  * GOOGLE_API_KEY_152=...
  *
- * GEMINI_API_KEYS_JSON remains supported as a backwards-compatible fallback.
- * Indexed variables take precedence when at least one non-placeholder is set.
+ * Duplicate values are de-duplicated safely: the lowest numbered slot is kept,
+ * later slots are reported and ignored. The credential itself is never exposed.
  */
-export function readApiKeys(env: Record<string, string | undefined> = process.env): ApiKeyEntry[] {
+export function inspectApiKeys(env: Record<string, string | undefined> = process.env): ApiKeyReadResult {
   const outOfRange = Object.keys(env)
     .map((name) => /^GOOGLE_API_KEY_(\d+)$/.exec(name))
     .filter((match): match is RegExpExecArray => Boolean(match))
@@ -42,47 +44,53 @@ export function readApiKeys(env: Record<string, string | undefined> = process.en
     indexed.push({ slot, key: value.trim() });
   }
 
-  if (indexed.length) {
-    const seen = new Set<string>();
-    const duplicates: number[] = [];
-    for (const entry of indexed) {
-      if (seen.has(entry.key)) duplicates.push(entry.slot);
-      seen.add(entry.key);
+  if (!indexed.length) {
+    const raw = env.GEMINI_API_KEYS_JSON;
+    if (!raw || raw.trim() === "" || raw.trim() === "[]") return { keys: [], duplicates: [] };
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      throw new Error("GEMINI_API_KEYS_JSON harus berupa JSON array yang valid.");
     }
-    if (duplicates.length) {
-      throw new Error("Terdapat API key duplikat pada nomor: " + duplicates.join(", ") + ".");
+    if (!Array.isArray(parsed) || parsed.length > 152) {
+      throw new Error("GEMINI_API_KEYS_JSON harus berupa array maksimal 152 API key.");
     }
-    return indexed;
+    parsed.forEach((item,index) => {
+      if (typeof item !== "string" || isPlaceholder(item)) {
+        throw new Error("GEMINI_API_KEYS_JSON berisi nilai kosong atau placeholder yang belum diganti.");
+      }
+      indexed.push({slot:index+1,key:item.trim()});
+    });
   }
 
-  const raw = env.GEMINI_API_KEYS_JSON;
-  if (!raw || raw.trim() === "" || raw.trim() === "[]") return [];
+  const keys: ApiKeyEntry[] = [];
+  const duplicates: DuplicateKeySlot[] = [];
+  const firstSlotByValue = new Map<string, number>();
+  for (const entry of indexed) {
+    const firstSlot = firstSlotByValue.get(entry.key);
+    if (firstSlot !== undefined) {
+      duplicates.push({slot:entry.slot,duplicateOf:firstSlot});
+      continue;
+    }
+    firstSlotByValue.set(entry.key,entry.slot);
+    keys.push(entry);
+  }
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    throw new Error("GEMINI_API_KEYS_JSON harus berupa JSON array yang valid.");
-  }
-  if (!Array.isArray(parsed) || parsed.length > 152) {
-    throw new Error("GEMINI_API_KEYS_JSON harus berupa array maksimal 152 API key.");
-  }
+  return {keys,duplicates};
+}
 
-  const keys = parsed.map((item, index) => ({
-    slot: index + 1,
-    key: typeof item === "string" ? item.trim() : ""
-  }));
-  if (keys.some((entry) => isPlaceholder(entry.key))) {
-    throw new Error("GEMINI_API_KEYS_JSON berisi nilai kosong atau placeholder yang belum diganti.");
-  }
-  if (new Set(keys.map((entry) => entry.key)).size !== keys.length) {
-    throw new Error("GEMINI_API_KEYS_JSON berisi API key duplikat.");
-  }
-  return keys;
+export function readApiKeys(env: Record<string, string | undefined> = process.env): ApiKeyEntry[] {
+  return inspectApiKeys(env).keys;
+}
+
+export function getApiKeyStatus(): ApiKeyReadResult {
+  return inspectApiKeys(process.env);
 }
 
 export function getApiKeys(): ApiKeyEntry[] {
-  return readApiKeys(process.env);
+  return getApiKeyStatus().keys;
 }
 
 export function getStudioConfig() {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readApiKeys } from "../lib/config";
+import { inspectApiKeys, readApiKeys } from "../lib/config";
 
 describe("readApiKeys", () => {
   it("reads numbered GOOGLE_API_KEY variables up to 152", () => {
@@ -23,15 +23,28 @@ describe("readApiKeys", () => {
     ]);
   });
 
-  it("keeps JSON-array compatibility when no numbered keys exist", () => {
-    expect(readApiKeys({ GEMINI_API_KEYS_JSON: '["old-key-1","old-key-2"]' })).toEqual([
+  it("keeps JSON-array compatibility and de-duplicates repeated values", () => {
+    const result = inspectApiKeys({
+      GEMINI_API_KEYS_JSON: '["old-key-1","old-key-2","old-key-1"]'
+    });
+    expect(result.keys).toEqual([
       { slot: 1, key: "old-key-1" },
       { slot: 2, key: "old-key-2" }
     ]);
+    expect(result.duplicates).toEqual([{ slot: 3, duplicateOf: 1 }]);
   });
 
-  it("rejects duplicate keys and indexes outside the supported range", () => {
-    expect(() => readApiKeys({ GOOGLE_API_KEY_1: "same", GOOGLE_API_KEY_2: "same" })).toThrow(/duplikat/i);
+  it("keeps the first numbered key and disables later duplicate slots", () => {
+    const result = inspectApiKeys({
+      GOOGLE_API_KEY_18: "same-test-credential",
+      GOOGLE_API_KEY_87: "same-test-credential",
+      GOOGLE_API_KEY_88: "unique-test-credential"
+    });
+    expect(result.keys.map(item => item.slot)).toEqual([18,88]);
+    expect(result.duplicates).toEqual([{ slot: 87, duplicateOf: 18 }]);
+  });
+
+  it("rejects indexes outside the supported range", () => {
     expect(() => readApiKeys({ GOOGLE_API_KEY_153: "too-many" })).toThrow(/1 sampai 152/i);
   });
 });
