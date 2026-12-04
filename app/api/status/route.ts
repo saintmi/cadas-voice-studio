@@ -17,6 +17,7 @@ export async function GET(request: NextRequest) {
       voice: config.voice,
       language: "Bahasa Indonesia (deteksi otomatis)",
       keyCount: keys.length,
+      keySlots: keys.map((entry) => entry.slot),
       geminiReady,
       enabled: config.providerMode === "mock" || geminiReady,
       policyGate: config.policyApproved,

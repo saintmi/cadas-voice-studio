@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const config = getStudioConfig();
-    const body = await request.json() as { text?: string; credentialIndex?: number };
+    const body = await request.json() as { text?: string; credentialSlot?: number };
     const text = typeof body.text === "string" ? body.text.trim() : "";
     if (!text) return NextResponse.json({ error: "Naskah belum diisi." }, { status: 400 });
     if (text.length > config.maxInputChars) {
@@ -36,14 +36,15 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Gemini dikunci sampai GEMINI_TTS_ENABLED=true dan GEMINI_POLICY_APPROVED=true. Konfirmasi kebijakan Google harus diperoleh lebih dahulu." }, { status: 423 });
       }
       const keys = getApiKeys();
-      const index = Number(body.credentialIndex ?? 0);
-      if (!Number.isInteger(index) || index < 0 || index >= keys.length) {
-        return NextResponse.json({ error: "Pilih project API key yang valid." }, { status: 400 });
+      const requestedSlot = Number(body.credentialSlot ?? keys[0]?.slot);
+      const selected = keys.find((entry) => entry.slot === requestedSlot);
+      if (!selected) {
+        return NextResponse.json({ error: "Pilih nomor GOOGLE_API_KEY yang terkonfigurasi." }, { status: 400 });
       }
       const parts: Buffer[] = [];
       for (const segment of segments) {
         // Sequential requests: a quota error stops this job. No project hopping.
-        parts.push(await synthesizeGemini(segment, keys[index]));
+        parts.push(await synthesizeGemini(segment, selected.key));
       }
       wav = mergeWavFiles(parts, 280);
     }

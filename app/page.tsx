@@ -8,6 +8,7 @@ type StudioStatus = {
   voice: string;
   language: string;
   keyCount: number;
+  keySlots: number[];
   geminiReady: boolean;
   enabled: boolean;
   message: string;
@@ -17,7 +18,7 @@ export default function Home() {
   const [password, setPassword] = useState("");
   const [connected, setConnected] = useState(false);
   const [status, setStatus] = useState<StudioStatus | null>(null);
-  const [credentialIndex, setCredentialIndex] = useState(0);
+  const [credentialSlot, setCredentialSlot] = useState(1);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -32,6 +33,7 @@ export default function Home() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Tidak dapat masuk ke studio.");
       setStatus(data);
+      setCredentialSlot(data.keySlots?.[0] ?? 1);
       setConnected(true);
       setNotice(data.message);
     } catch (e) {
@@ -47,7 +49,7 @@ export default function Home() {
       const response = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-studio-password": password },
-        body: JSON.stringify({ text, credentialIndex })
+        body: JSON.stringify({ text, credentialSlot })
       });
       if (!response.ok) {
         const data = await response.json();
@@ -133,10 +135,10 @@ export default function Home() {
             <div className="field"><label>Bahasa</label><input readOnly value={status?.language || "Bahasa Indonesia (deteksi otomatis)"} /></div>
             {status?.provider === "gemini" && <div className="field">
               <label>Project Google AI Studio · pilih manual</label>
-              <select value={credentialIndex} onChange={(e) => setCredentialIndex(Number(e.target.value))}>
-                {Array.from({length:status.keyCount}, (_, i) => <option value={i} key={i}>Project / Key {String(i + 1).padStart(3, "0")}</option>)}
+              <select value={credentialSlot} onChange={(e) => setCredentialSlot(Number(e.target.value))}>
+                {status.keySlots.map((slot) => <option value={slot} key={slot}>Project / GOOGLE_API_KEY_{slot}</option>)}
               </select>
-              <p className="small">Satu job menggunakan satu project. Jika terkena kuota/429, job berhenti tanpa berpindah project.</p>
+              <p className="small">Job memakai project yang dipilih. Jika terkena kuota/429, job berhenti tanpa berpindah project.</p>
             </div>}
             <div className="divider" />
             <div className="metrics">

@@ -1,27 +1,88 @@
 export type ProviderMode = "mock" | "gemini";
+export type ApiKeyEntry = { slot: number; key: string };
 
 function parseBoolean(value: string | undefined, fallback = false): boolean {
   if (value == null || value.trim() === "") return fallback;
   return ["1", "true", "yes", "on"].includes(value.trim().toLowerCase());
 }
 
-export function getApiKeys(): string[] {
-  const raw = process.env.GEMINI_API_KEYS_JSON;
-  if (!raw) return [];
+function isPlaceholder(value: string): boolean {
+  const normalized = value.trim().toLowerCase();
+  return !normalized ||
+    normalized.startsWith("replace-with-") ||
+    normalized.startsWith("paste-") ||
+    normalized.startsWith("your_") ||
+    normalized === "todo";
+}
+
+/**
+ * Preferred format:
+ * GOOGLE_API_KEY_1=...
+ * ...
+ * GOOGLE_API_KEY_152=...
+ *
+ * GEMINI_API_KEYS_JSON remains supported as a backwards-compatible fallback.
+ * Indexed variables take precedence when at least one non-placeholder is set.
+ */
+export function readApiKeys(env: NodeJS.ProcessEnv = process.env): ApiKeyEntry[] {
+  const outOfRange = Object.keys(env)
+    .map((name) => /^GOOGLE_API_KEY_(\d+)$/.exec(name))
+    .filter((match): match is RegExpExecArray => Boolean(match))
+    .map((match) => Number(match[1]))
+    .filter((slot) => slot > 152 || slot < 1);
+
+  if (outOfRange.length) {
+    throw new Error("Nomor GOOGLE_API_KEY harus berada pada rentang 1 sampai 152.");
+  }
+
+  const indexed: ApiKeyEntry[] = [];
+  for (let slot = 1; slot <= 152; slot += 1) {
+    const value = env["GOOGLE_API_KEY_" + slot];
+    if (value == null || isPlaceholder(value)) continue;
+    indexed.push({ slot, key: value.trim() });
+  }
+
+  if (indexed.length) {
+    const seen = new Set<string>();
+    const duplicates: number[] = [];
+    for (const entry of indexed) {
+      if (seen.has(entry.key)) duplicates.push(entry.slot);
+      seen.add(entry.key);
+    }
+    if (duplicates.length) {
+      throw new Error("Terdapat API key duplikat pada nomor: " + duplicates.join(", ") + ".");
+    }
+    return indexed;
+  }
+
+  const raw = env.GEMINI_API_KEYS_JSON;
+  if (!raw || raw.trim() === "" || raw.trim() === "[]") return [];
+
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
     throw new Error("GEMINI_API_KEYS_JSON harus berupa JSON array yang valid.");
   }
-  if (!Array.isArray(parsed) || parsed.length > 150) {
-    throw new Error("GEMINI_API_KEYS_JSON harus berupa array maksimal 150 API key.");
+  if (!Array.isArray(parsed) || parsed.length > 152) {
+    throw new Error("GEMINI_API_KEYS_JSON harus berupa array maksimal 152 API key.");
   }
-  const keys = parsed.map((item) => typeof item === "string" ? item.trim() : "");
-  if (keys.some((key) => !key || key.startsWith("REPLACE_WITH_"))) {
-    throw new Error("Daftar API key berisi nilai kosong atau placeholder yang belum diganti.");
+
+  const keys = parsed.map((item, index) => ({
+    slot: index + 1,
+    key: typeof item === "string" ? item.trim() : ""
+  }));
+  if (keys.some((entry) => isPlaceholder(entry.key))) {
+    throw new Error("GEMINI_API_KEYS_JSON berisi nilai kosong atau placeholder yang belum diganti.");
+  }
+  if (new Set(keys.map((entry) => entry.key)).size !== keys.length) {
+    throw new Error("GEMINI_API_KEYS_JSON berisi API key duplikat.");
   }
   return keys;
+}
+
+export function getApiKeys(): ApiKeyEntry[] {
+  return readApiKeys(process.env);
 }
 
 export function getStudioConfig() {
