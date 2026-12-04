@@ -16,6 +16,7 @@ type StudioStatus = {
 
 export default function Home() {
   const [password, setPassword] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [connected, setConnected] = useState(false);
   const [status, setStatus] = useState<StudioStatus | null>(null);
   const [credentialSlot, setCredentialSlot] = useState(1);
@@ -76,7 +77,15 @@ export default function Home() {
         <div className="brand"><div className="logo">C</div><div><div className="eyebrow">INTERNAL PRODUCTION TOOL</div><b>CADAS Voice Studio</b></div></div>
         <h1 className="title">Studio produksi suara.</h1>
         <p className="sub">Masuk sebagai operator dewasa untuk membuat narasi, memeriksa audio, dan mengunduh hasil produksi.</p>
-        <div className="field"><label>Password operator</label><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === "Enter" && connect()} placeholder="Masukkan password studio" autoComplete="current-password" /></div>
+        <div className="field">
+          <label htmlFor="studio-password">Password operator</label>
+          <div className="password-wrap">
+            <input id="studio-password" type={passwordVisible ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => e.key === "Enter" && connect()} placeholder="Masukkan password studio" autoComplete="current-password" />
+            <button className="password-toggle" type="button" onClick={() => setPasswordVisible((visible) => !visible)} aria-label={passwordVisible ? "Sembunyikan password" : "Tampilkan password"} aria-pressed={passwordVisible}>
+              {passwordVisible ? "Sembunyikan" : "Tampilkan"}
+            </button>
+          </div>
+        </div>
         <button className="btn" onClick={connect}>Masuk studio</button>
         {error && <p className="notice error" style={{marginTop:14}}>{error}</p>}
         <p className="foot">API key hanya digunakan di server. Jangan bagikan akses studio kepada siswa.</p>
