@@ -3,7 +3,7 @@ import { readApiKeys } from "../lib/config";
 
 describe("readApiKeys", () => {
   it("reads numbered GOOGLE_API_KEY variables up to 152", () => {
-    const env: NodeJS.ProcessEnv = {};
+    const env: Record<string, string | undefined> = {};
     for (let i = 1; i <= 152; i += 1) env["GOOGLE_API_KEY_" + i] = "fake-test-key-" + i;
     const keys = readApiKeys(env);
     expect(keys).toHaveLength(152);
