@@ -2,7 +2,7 @@ import { getStudioConfig } from "@/lib/config";
 import { wrapPcmAsWav } from "@/lib/wav";
 
 type AudioContent={type?:string;data?:string;mime_type?:string;mimeType?:string};
-type InteractionsResponse={output_audio?:AudioContent;steps?:Array<{type?:string;content?:AudioContent[]}>;error?:{message?:string}};
+type InteractionsResponse={output_audio?:AudioContent;steps?:Array<{type?:string;content?:AudioContent[]}>};
 
 export async function synthesizeGemini(text:string,apiKey:string):Promise<Buffer>{
   const config=getStudioConfig();
@@ -11,8 +11,8 @@ export async function synthesizeGemini(text:string,apiKey:string):Promise<Buffer
     headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
     body:JSON.stringify({
       model:config.model,
-      input:[{type:"user_input",content:[{type:"text",text,annotations:[{type:"speech_metadata",style:"Narasi pembelajaran Bahasa Indonesia. Suara Kore yang hangat, jelas, alami, bersahabat, artikulasi tegas, tempo sedang, dan jeda wajar. Ucapkan naskah persis seperti tertulis; jangan menerjemahkan, meringkas, menambah, atau menghilangkan kata."}]}]}],
-      response_format:{type:"audio",mime_type:"audio/wav"},
+      input:"Read the following Indonesian narration in a warm, clear, friendly teacher voice at a moderate pace. Preserve the exact wording; do not summarize, translate, add, or omit any words:\n\n"+text,
+      response_format:{type:"audio"},
       generation_config:{speech_config:[{voice:config.voice}]}
     })
   });
