@@ -1,5 +1,5 @@
 import {NextRequest,NextResponse} from "next/server";
-import {getApiKeyStatus,getStudioConfig,verifyStudioPassword} from "@/lib/config";
+import {GEMINI_TTS_MODELS,GEMINI_TTS_VOICES,getApiKeyStatus,getStudioConfig,verifyStudioPassword} from "@/lib/config";
 export const runtime="nodejs";
 export async function GET(request:NextRequest){
   if(!verifyStudioPassword(request.headers.get("x-studio-password")))return NextResponse.json({error:"Password studio tidak valid."},{status:401});
@@ -7,9 +7,10 @@ export async function GET(request:NextRequest){
     const config=getStudioConfig(),keyStatus=getApiKeyStatus(),keys=keyStatus.keys;
     const duplicateMessage=keyStatus.duplicates.length?" Duplikat dinonaktifkan otomatis: "+keyStatus.duplicates.map(x=>"GOOGLE_API_KEY_"+x.slot+" sama dengan GOOGLE_API_KEY_"+x.duplicateOf).join("; ")+".":"";
     const geminiReady=config.providerMode==="gemini"&&config.enabled&&config.internalStudioOnly&&keys.length>0;
-    const baseMessage=config.providerMode==="mock"?"Mode simulasi aktif; tidak ada permintaan ke Google.":geminiReady?"Gemini aktif untuk produksi internal operator dewasa; setiap job memakai project yang dipilih.":"Gemini terkunci. Periksa provider, aktivasi TTS, dan flag studio internal.";
+    const baseMessage=config.providerMode==="mock"?"Mode simulasi aktif; tidak ada permintaan ke Google.":geminiReady?"Gemini TTS aktif; setiap job memakai project yang dipilih.":"Gemini terkunci. Periksa provider, aktivasi TTS, dan flag studio internal.";
     return NextResponse.json({
-      provider:config.providerMode,model:config.model,voice:config.voice,language:"Bahasa Indonesia (deteksi otomatis)",
+      provider:config.providerMode,model:config.model,voice:config.voice,language:"Deteksi otomatis oleh Gemini (termasuk Bahasa Indonesia)",
+      models:GEMINI_TTS_MODELS,voices:GEMINI_TTS_VOICES,
       keyCount:keys.length,keySlots:keys.map(x=>x.slot),duplicateSlots:keyStatus.duplicates,
       geminiReady,enabled:config.providerMode==="mock"||geminiReady,internalStudioOnly:config.internalStudioOnly,
       message:baseMessage+duplicateMessage
