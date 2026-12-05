@@ -3,23 +3,11 @@ import {getApiKeys,getStudioConfig,verifyStudioPassword,KOKORO_VOICES} from "@/l
 import {synthesizeGemini} from "@/lib/gemini";
 import {synthesizeKokoro} from "@/lib/kokoro";
 import {splitTranscript} from "@/lib/text";
+import {parseDialogue} from "@/lib/dialogue";
 import {createMockWav,mergeWavFiles} from "@/lib/wav";
 export const runtime="nodejs";
 export const maxDuration=300;
 
-type DialogueUnit={text:string;voice:string};
-function parseDialogue(text:string,defaultVoice:string,teacherVoice:string,studentVoice:string):DialogueUnit[]{
-  const lines=text.replace(/\r\n?/g,"\n").split("\n").map(line=>line.trim()).filter(Boolean);
-  const units:DialogueUnit[]=[];
-  for(const line of lines){
-    const match=/^([A-Za-z][A-Za-z0-9 _-]{0,24}):\s*(.+)$/.exec(line);
-    const speaker=match?.[1].trim().toLowerCase();
-    const value=(match?.[2]??line).trim();
-    const voice=speaker==="teacher"||speaker==="narrator"?teacherVoice:speaker==="student"||speaker==="learner"?studentVoice:defaultVoice;
-    for(const part of splitTranscript(value,3500))units.push({text:part,voice});
-  }
-  return units;
-}
 export async function POST(request:NextRequest){
   if(!verifyStudioPassword(request.headers.get("x-studio-password")))return NextResponse.json({error:"Password studio tidak valid."},{status:401});
   try{
