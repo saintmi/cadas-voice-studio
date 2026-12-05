@@ -1,4 +1,4 @@
-import { getStudioConfig } from "@/lib/config";
+import { getStudioConfig } from "./config";
 
 export async function synthesizeKokoro(text: string, voice: string, speed = 1): Promise<Buffer> {
   const config = getStudioConfig();
