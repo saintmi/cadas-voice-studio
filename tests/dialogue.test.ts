@@ -5,8 +5,8 @@ describe("multi-speaker dialogue parser",()=>{
   it("assigns the configured voices to teacher and student in source order",()=>{
     const units=parseDialogue("Teacher: Good morning!\nStudent: Good morning, Miss!","af_heart","bf_emma","am_michael");
     expect(units).toEqual([
-      {text:"Teacher: Good morning!",voice:"af_heart"},
-      {text:"Student: Good morning, Miss!",voice:"af_heart"}
+      {text:"Good morning!",voice:"bf_emma"},
+      {text:"Good morning, Miss!",voice:"am_michael"}
     ]);
   });
   it("uses explicit role voices and preserves unlabelled lines",()=>{
