@@ -4,17 +4,19 @@ Studio internal untuk produksi narasi pembelajaran CADAS.
 
 ## Default engine
 
-- Model: \`gemini-3.8-flash-lite-tts\`
-- Prebuilt voice: \`Kore\`
+- Default model: \`gemini-3.8-flash-lite-tts\` (Flash-Lite)
+- Alternative model: \`gemini-3.8-flash-tts\` (higher expressive fidelity)
+- Default prebuilt voice: \`Kore\` (30 official prebuilt voice options are selectable in the studio)
 - Bahasa: Bahasa Indonesia; dideteksi otomatis dari naskah.
 - Output: WAV 16-bit PCM, default 24 kHz mono.
-- API: Gemini Developer API Interactions endpoint.
+- API: Gemini Developer API v1beta Interactions endpoint dengan structured speech metadata.
 
 ## Fitur
 
 - Aplikasi Next.js dengan password operator.
 - Mode \`mock\` untuk menguji UI dan pipeline tanpa memanggil Google.
-- Mode Gemini menggunakan model Flash-Lite dan voice Kore.
+- Model dan voice dapat dipilih terpisah pada setiap job; pilihan terakhir disimpan pada browser operator.
+- Daftar model dibatasi pada dua model Gemini 3.8 TTS yang diverifikasi. Voice dropdown menggunakan 30 prebuilt voices resmi Gemini.
 - Mendukung format env bernomor \`GOOGLE_API_KEY_1\` sampai \`GOOGLE_API_KEY_152\`.
 - Setiap job memilih satu nomor key secara eksplisit; tidak ada auto-rotation ketika 429.
 - Naskah panjang dipisah menjadi segmen, disintesis berurutan, lalu digabung dengan jeda 280 ms.

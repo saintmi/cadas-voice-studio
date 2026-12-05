@@ -1,5 +1,5 @@
 import {NextRequest,NextResponse} from "next/server";
-import {getApiKeys,getStudioConfig,verifyStudioPassword} from "@/lib/config";
+import {getApiKeys,getStudioConfig,isGeminiTtsModel,isGeminiTtsVoice,verifyStudioPassword} from "@/lib/config";
 import {synthesizeGemini} from "@/lib/gemini";
 import {groupSrtCues,parseSrt} from "@/lib/srt";
 import {composeTimedWavFiles,createMockWav,wavDurationMs} from "@/lib/wav";
@@ -8,10 +8,13 @@ export const maxDuration=300;
 export async function POST(request:NextRequest){
  if(!verifyStudioPassword(request.headers.get("x-studio-password")))return NextResponse.json({error:"Password studio tidak valid."},{status:401});
  try{
-  const config=getStudioConfig(),body=await request.json() as {srtText?:string;credentialSlot?:number};
+  const config=getStudioConfig(),body=await request.json() as {srtText?:string;credentialSlot?:number;model?:string;voice?:string};
   const srtText=typeof body.srtText==="string"?body.srtText:"";
   if(!srtText.trim())return NextResponse.json({error:"Isi subtitle SRT belum diberikan."},{status:400});
   if(srtText.length>30000)return NextResponse.json({error:"File SRT terlalu panjang."},{status:413});
+  if(body.model!==undefined&&!isGeminiTtsModel(body.model))return NextResponse.json({error:"Model Gemini TTS tidak didukung."},{status:400});
+  if(body.voice!==undefined&&!isGeminiTtsVoice(body.voice))return NextResponse.json({error:"Voice Gemini TTS tidak didukung."},{status:400});
+  const model=body.model??config.model,voice=body.voice??config.voice;
   const cues=parseSrt(srtText);if(cues.length>60)return NextResponse.json({error:"Maksimal 60 cue untuk satu job video."},{status:413});
   const groups=groupSrtCues(cues,8000);if(groups.length>12)return NextResponse.json({error:"SRT terpecah menjadi lebih dari 12 blok suara."},{status:413});
   const totalDurationMs=cues[cues.length-1].endMs,started=Date.now(),clips:Array<{startMs:number;wav:Buffer}>=[];
@@ -23,10 +26,10 @@ export async function POST(request:NextRequest){
    if(!selected)return NextResponse.json({error:"Pilih nomor GOOGLE_API_KEY yang terkonfigurasi."},{status:400});
    for(const group of groups){
     const maxSpeechMs=group.endMs-group.startMs-150;
-    let wav=await synthesizeGemini(group.text,selected.key);
+    let wav=await synthesizeGemini(group.text,selected.key,undefined,model,voice);
     let duration=wavDurationMs(wav);
     if(duration>maxSpeechMs){
-     wav=await synthesizeGemini(group.text,selected.key,"Speak slightly faster than a typical classroom narration, still warm and very clearly articulated. Fit the complete narration within "+Math.floor(maxSpeechMs/1000)+" seconds without skipping any words.");
+     wav=await synthesizeGemini(group.text,selected.key,"Speak slightly faster than a typical classroom narration, still warm and very clearly articulated. Fit the complete narration within "+Math.floor(maxSpeechMs/1000)+" seconds without skipping any words.",model,voice);
      duration=wavDurationMs(wav);
     }
     if(duration>maxSpeechMs)throw new Error("Blok subtitle "+group.startMs+"–"+group.endMs+" ms masih terlalu panjang ("+Math.ceil(duration/1000)+" detik) untuk mempertahankan jeda latihan. Audio tidak dipotong otomatis.");
@@ -35,9 +38,9 @@ export async function POST(request:NextRequest){
   }
   const durations=clips.map(c=>Math.round(wavDurationMs(c.wav))),wav=composeTimedWavFiles(clips,totalDurationMs);
   return new NextResponse(new Uint8Array(wav),{status:200,headers:{
-   "Content-Type":"audio/wav","Content-Disposition":"attachment; filename=\"CADAS_H01_Narasi_Kore_Timeline.wav\"","Cache-Control":"no-store",
-   "X-TTS-Provider":config.providerMode,"X-TTS-Model":config.providerMode==="mock"?"mock-audio":config.model,
-   "X-TTS-Voice":config.voice,"X-TTS-Cues":String(cues.length),"X-TTS-Groups":String(groups.length),
+   "Content-Type":"audio/wav","Content-Disposition":'attachment; filename="CADAS_Voiceover_Timeline.wav"',"Cache-Control":"no-store",
+   "X-TTS-Provider":config.providerMode,"X-TTS-Model":config.providerMode==="mock"?"mock-audio":model,
+   "X-TTS-Voice":voice,"X-TTS-Cues":String(cues.length),"X-TTS-Groups":String(groups.length),
    "X-TTS-Durations-Ms":durations.join(","),"X-TTS-Total-Duration-Ms":String(totalDurationMs),"X-TTS-Generation-Duration-Ms":String(Date.now()-started)
   }});
  }catch(error){

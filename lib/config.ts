@@ -3,27 +3,71 @@ export type ApiKeyEntry = { slot: number; key: string };
 export type DuplicateKeySlot = { slot: number; duplicateOf: number };
 export type ApiKeyReadResult = { keys: ApiKeyEntry[]; duplicates: DuplicateKeySlot[] };
 
+export const GEMINI_TTS_MODELS = [
+  { id: "gemini-3.8-flash-lite-tts", label: "Gemini 3.8 Flash-Lite TTS", description: "Default · lebih efisien untuk produksi massal" },
+  { id: "gemini-3.8-flash-tts", label: "Gemini 3.8 Flash TTS", description: "Kualitas ekspresif untuk narasi studio dan dialog kompleks" }
+] as const;
+
+export const GEMINI_TTS_VOICES = [
+  { id: "Kore", style: "Firm" },
+  { id: "Zephyr", style: "Bright" },
+  { id: "Puck", style: "Upbeat" },
+  { id: "Charon", style: "Informative" },
+  { id: "Fenrir", style: "Excitable" },
+  { id: "Leda", style: "Youthful" },
+  { id: "Orus", style: "Firm" },
+  { id: "Aoede", style: "Breezy" },
+  { id: "Callirrhoe", style: "Easy-going" },
+  { id: "Autonoe", style: "Bright" },
+  { id: "Enceladus", style: "Breathy" },
+  { id: "Iapetus", style: "Clear" },
+  { id: "Umbriel", style: "Easy-going" },
+  { id: "Algieba", style: "Smooth" },
+  { id: "Despina", style: "Smooth" },
+  { id: "Erinome", style: "Clear" },
+  { id: "Algenib", style: "Gravelly" },
+  { id: "Rasalgethi", style: "Informative" },
+  { id: "Laomedeia", style: "Upbeat" },
+  { id: "Achernar", style: "Soft" },
+  { id: "Alnilam", style: "Firm" },
+  { id: "Schedar", style: "Even" },
+  { id: "Gacrux", style: "Mature" },
+  { id: "Pulcherrima", style: "Forward" },
+  { id: "Achird", style: "Friendly" },
+  { id: "Zubenelgenubi", style: "Casual" },
+  { id: "Vindemiatrix", style: "Gentle" },
+  { id: "Sadachbia", style: "Lively" },
+  { id: "Sadaltager", style: "Knowledgeable" },
+  { id: "Sulafat", style: "Warm" }
+] as const;
+
+export const DEFAULT_GEMINI_TTS_MODEL = "gemini-3.8-flash-lite-tts";
+export const DEFAULT_GEMINI_TTS_VOICE = "Kore";
+
+export function isGeminiTtsModel(value: unknown): value is typeof GEMINI_TTS_MODELS[number]["id"] {
+  return typeof value === "string" && GEMINI_TTS_MODELS.some(model => model.id === value);
+}
+export function isGeminiTtsVoice(value: unknown): value is typeof GEMINI_TTS_VOICES[number]["id"] {
+  return typeof value === "string" && GEMINI_TTS_VOICES.some(voice => voice.id === value);
+}
+
 function parseBoolean(value: string | undefined, fallback = false): boolean {
   if (value == null || value.trim() === "") return fallback;
   return ["1", "true", "yes", "on"].includes(value.trim().toLowerCase());
 }
-
 function isPlaceholder(value: string): boolean {
   const normalized = value.trim().toLowerCase();
   return !normalized || normalized.startsWith("replace-with-") || normalized.startsWith("paste-") || normalized.startsWith("your_") || normalized === "todo";
 }
-
 export function inspectApiKeys(env: Record<string, string | undefined> = process.env): ApiKeyReadResult {
   const outOfRange = Object.keys(env).map(name => /^GOOGLE_API_KEY_(\d+)$/.exec(name))
     .filter((match): match is RegExpExecArray => Boolean(match)).map(match => Number(match[1])).filter(slot => slot > 152 || slot < 1);
   if (outOfRange.length) throw new Error("Nomor GOOGLE_API_KEY harus berada pada rentang 1 sampai 152.");
-
   const indexed: ApiKeyEntry[] = [];
   for (let slot = 1; slot <= 152; slot += 1) {
     const value = env["GOOGLE_API_KEY_" + slot];
     if (value != null && !isPlaceholder(value)) indexed.push({ slot, key: value.trim() });
   }
-
   if (!indexed.length) {
     const raw = env.GEMINI_API_KEYS_JSON;
     if (!raw || raw.trim() === "" || raw.trim() === "[]") return { keys: [], duplicates: [] };
@@ -35,15 +79,11 @@ export function inspectApiKeys(env: Record<string, string | undefined> = process
       indexed.push({ slot:index+1, key:item.trim() });
     });
   }
-
-  const keys: ApiKeyEntry[] = [];
-  const duplicates: DuplicateKeySlot[] = [];
-  const firstSlotByValue = new Map<string, number>();
+  const keys: ApiKeyEntry[] = [], duplicates: DuplicateKeySlot[] = [], firstSlotByValue = new Map<string, number>();
   for (const entry of indexed) {
     const firstSlot = firstSlotByValue.get(entry.key);
     if (firstSlot !== undefined) { duplicates.push({ slot:entry.slot, duplicateOf:firstSlot }); continue; }
-    firstSlotByValue.set(entry.key,entry.slot);
-    keys.push(entry);
+    firstSlotByValue.set(entry.key,entry.slot); keys.push(entry);
   }
   return { keys, duplicates };
 }
@@ -51,19 +91,18 @@ export function readApiKeys(env: Record<string, string | undefined> = process.en
 export function getApiKeyStatus(): ApiKeyReadResult { return inspectApiKeys(process.env); }
 export function getApiKeys(): ApiKeyEntry[] { return getApiKeyStatus().keys; }
 
-export function getStudioConfig() {
-  const provider = (process.env.TTS_PROVIDER ?? "mock").toLowerCase();
+export function getStudioConfig(env: Record<string, string | undefined> = process.env) {
+  const provider = (env.TTS_PROVIDER ?? "mock").toLowerCase();
   const providerMode: ProviderMode = provider === "gemini" ? "gemini" : "mock";
-  const model = process.env.GEMINI_TTS_MODEL ?? "gemini-3.8-flash-lite-tts";
-  const voice = process.env.GEMINI_TTS_VOICE ?? "Kore";
-  const enabled = parseBoolean(process.env.GEMINI_TTS_ENABLED);
-  // Confirms API calls are restricted to this adult-operated internal authoring studio.
-  // It is not a statement of legal approval by Google.
-  const internalStudioOnly = parseBoolean(process.env.GEMINI_INTERNAL_STUDIO_ONLY);
-  const password = process.env.STUDIO_ACCESS_PASSWORD ?? "";
-  const maxInputChars = Number(process.env.TTS_MAX_INPUT_CHARS ?? 30000);
-  const segmentMaxChars = Number(process.env.TTS_SEGMENT_MAX_CHARS ?? 3500);
-  const maxSegments = Number(process.env.TTS_MAX_SEGMENTS ?? 12);
+  const model = isGeminiTtsModel(env.GEMINI_TTS_MODEL) ? env.GEMINI_TTS_MODEL : DEFAULT_GEMINI_TTS_MODEL;
+  const voice = isGeminiTtsVoice(env.GEMINI_TTS_VOICE) ? env.GEMINI_TTS_VOICE : DEFAULT_GEMINI_TTS_VOICE;
+  const enabled = parseBoolean(env.GEMINI_TTS_ENABLED);
+  // This flag confirms adult-operator access only; it is not Google's legal approval.
+  const internalStudioOnly = parseBoolean(env.GEMINI_INTERNAL_STUDIO_ONLY);
+  const password = env.STUDIO_ACCESS_PASSWORD ?? "";
+  const maxInputChars = Number(env.TTS_MAX_INPUT_CHARS ?? 30000);
+  const segmentMaxChars = Number(env.TTS_SEGMENT_MAX_CHARS ?? 3500);
+  const maxSegments = Number(env.TTS_MAX_SEGMENTS ?? 12);
   return {
     providerMode, model, voice, enabled, internalStudioOnly, password,
     maxInputChars: Number.isFinite(maxInputChars) ? Math.max(1000, maxInputChars) : 30000,

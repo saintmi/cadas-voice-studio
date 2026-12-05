@@ -1,10 +1,10 @@
 "use client";
-import { useState } from "react";
-type StudioStatus={provider:"mock"|"gemini";model:string;voice:string;language:string;keyCount:number;keySlots:number[];geminiReady:boolean;enabled:boolean;internalStudioOnly:boolean;message:string};
+import { useEffect, useState } from "react";
+type ModelOption={id:string;label:string;description:string};type VoiceOption={id:string;style:string};type StudioStatus={provider:"mock"|"gemini";model:string;voice:string;language:string;keyCount:number;keySlots:number[];geminiReady:boolean;enabled:boolean;internalStudioOnly:boolean;message:string;models:ModelOption[];voices:VoiceOption[]};
 export default function Home(){
  const [password,setPassword]=useState("");const [passwordVisible,setPasswordVisible]=useState(false);
  const [connected,setConnected]=useState(false);const [status,setStatus]=useState<StudioStatus|null>(null);
- const [credentialSlot,setCredentialSlot]=useState(1);const [text,setText]=useState("");const [srtText,setSrtText]=useState("");
+ const [credentialSlot,setCredentialSlot]=useState(1);const [selectedModel,setSelectedModel]=useState("gemini-3.8-flash-lite-tts");const [selectedVoice,setSelectedVoice]=useState("Kore");const [text,setText]=useState("");const [srtText,setSrtText]=useState("");
  const [busy,setBusy]=useState(false);const [voiceoverBusy,setVoiceoverBusy]=useState(false);
  const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const [audioUrl,setAudioUrl]=useState("");const [audioName,setAudioName]=useState("cadas-voice.wav");
@@ -15,13 +15,14 @@ export default function Home(){
   try{
    const response=await fetch("/api/status",{headers:{"x-studio-password":password}});
    const data=await response.json();if(!response.ok)throw new Error(data.error||"Tidak dapat masuk ke studio.");
-   setStatus(data);setCredentialSlot(data.keySlots?.[0]??1);setConnected(true);setNotice(data.message);
+   setStatus(data);setCredentialSlot(data.keySlots?.[0]??1);const savedModel=localStorage.getItem("cadas-voice-model");const savedVoice=localStorage.getItem("cadas-voice-voice");const rememberedModel=data.models?.find((item:ModelOption)=>item.id===savedModel)?.id;const rememberedVoice=data.voices?.find((item:VoiceOption)=>item.id===savedVoice)?.id;setSelectedModel(rememberedModel??data.model);setSelectedVoice(rememberedVoice??data.voice);setConnected(true);setNotice(data.message);
   }catch(e){setError(e instanceof Error?e.message:"Tidak dapat masuk ke studio.");}
  }
+ useEffect(()=>{if(connected){localStorage.setItem("cadas-voice-model",selectedModel);localStorage.setItem("cadas-voice-voice",selectedVoice);}},[connected,selectedModel,selectedVoice]);
  async function generate(){
   setBusy(true);setError("");setNotice("");
   try{
-   const response=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json","x-studio-password":password},body:JSON.stringify({text,credentialSlot})});
+   const response=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json","x-studio-password":password},body:JSON.stringify({text,credentialSlot,model:selectedModel,voice:selectedVoice})});
    if(!response.ok){const data=await response.json();throw new Error(data.error||"Produksi audio gagal.");}
    const blob=await response.blob();if(!blob.size||blob.type!=="audio/wav")throw new Error("Hasil bukan WAV yang valid.");
    if(audioUrl)URL.revokeObjectURL(audioUrl);setAudioUrl(URL.createObjectURL(blob));
@@ -33,11 +34,11 @@ export default function Home(){
  async function generateVoiceover(){
   setVoiceoverBusy(true);setError("");setNotice("");
   try{
-   const response=await fetch("/api/voiceover",{method:"POST",headers:{"Content-Type":"application/json","x-studio-password":password},body:JSON.stringify({srtText,credentialSlot})});
+   const response=await fetch("/api/voiceover",{method:"POST",headers:{"Content-Type":"application/json","x-studio-password":password},body:JSON.stringify({srtText,credentialSlot,model:selectedModel,voice:selectedVoice})});
    if(!response.ok){const data=await response.json();throw new Error(data.error||"Produksi voiceover gagal.");}
    const blob=await response.blob();if(!blob.size||blob.type!=="audio/wav")throw new Error("Hasil voiceover bukan WAV yang valid.");
    if(voiceoverUrl)URL.revokeObjectURL(voiceoverUrl);setVoiceoverUrl(URL.createObjectURL(blob));
-   setVoiceoverName("CADAS_H01_Narasi_Kore_Timeline.wav");
+   setVoiceoverName("CADAS_Voiceover_Timeline.wav");
    setNotice("Voiceover selesai: "+blob.size.toLocaleString("id-ID")+" byte · "+(response.headers.get("x-tts-cues")||"?")+" subtitle · "+(response.headers.get("x-tts-groups")||"?")+" blok narasi.");
   }catch(e){setError(e instanceof Error?e.message:"Produksi voiceover gagal.");}finally{setVoiceoverBusy(false);}
  }
@@ -91,8 +92,8 @@ export default function Home(){
    </section>
    <aside className="stack">
     <section className="panel"><h2>03 · Pengaturan suara</h2><p className="hint">Default produksi yang dipilih untuk CADAS.</p>
-     <div className="field"><label>Model</label><input readOnly value={status?.model||"gemini-3.8-flash-lite-tts"}/></div>
-     <div className="field"><label>Voice preset</label><input readOnly value={status?.voice||"Kore"}/></div>
+     <div className="field"><label>Model AI TTS</label><select value={selectedModel} onChange={e=>setSelectedModel(e.target.value)}>{(status?.models||[]).map(item=><option value={item.id} key={item.id}>{item.label}</option>)}</select><p className="small">{status?.models?.find(item=>item.id===selectedModel)?.description||"Model TTS Gemini."}</p></div>
+     <div className="field"><label>Suara / voice</label><select value={selectedVoice} onChange={e=>setSelectedVoice(e.target.value)}>{(status?.voices||[]).map(item=><option value={item.id} key={item.id}>{item.id} · {item.style}</option>)}</select><p className="small">Default Kore. Pilihan suara mengikuti katalog resmi Gemini TTS.</p></div>
      <div className="field"><label>Bahasa</label><input readOnly value={status?.language||"Bahasa Indonesia (deteksi otomatis)"}/></div>
      {status?.provider==="gemini"&&<div className="field"><label>Project Google AI Studio · pilih manual</label><select value={credentialSlot} onChange={e=>setCredentialSlot(Number(e.target.value))}>{status.keySlots.map(slot=><option value={slot} key={slot}>Project / GOOGLE_API_KEY_{slot}</option>)}</select><p className="small">Satu job menggunakan satu project. Jika terkena kuota/429, job berhenti tanpa berpindah project.</p></div>}
      <div className="divider"/><div className="metrics"><div className="metric"><b>{status?.keyCount||0}</b><span>Key terkonfigurasi</span></div><div className="metric"><b>{status?.provider==="gemini"?"API":"Mock"}</b><span>Provider</span></div><div className="metric"><b>Kore</b><span>Suara default</span></div></div>

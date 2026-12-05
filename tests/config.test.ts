@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inspectApiKeys, readApiKeys } from "../lib/config";
+import { DEFAULT_GEMINI_TTS_MODEL, DEFAULT_GEMINI_TTS_VOICE, GEMINI_TTS_MODELS, GEMINI_TTS_VOICES, getStudioConfig, inspectApiKeys, isGeminiTtsModel, isGeminiTtsVoice, readApiKeys } from "../lib/config";
 
 describe("readApiKeys", () => {
   it("reads numbered GOOGLE_API_KEY variables up to 152", () => {
@@ -46,5 +46,34 @@ describe("readApiKeys", () => {
 
   it("rejects indexes outside the supported range", () => {
     expect(() => readApiKeys({ GOOGLE_API_KEY_153: "too-many" })).toThrow(/1 sampai 152/i);
+  });
+});
+
+
+describe("Gemini TTS model and voice configuration", () => {
+  it("defaults to Flash-Lite and Kore", () => {
+    const config = getStudioConfig({});
+    expect(config.model).toBe(DEFAULT_GEMINI_TTS_MODEL);
+    expect(config.voice).toBe(DEFAULT_GEMINI_TTS_VOICE);
+    expect(config.model).toBe("gemini-3.8-flash-lite-tts");
+    expect(config.voice).toBe("Kore");
+  });
+
+  it("allows only the two verified Gemini 3.8 TTS models", () => {
+    expect(GEMINI_TTS_MODELS.map(model => model.id)).toEqual([
+      "gemini-3.8-flash-lite-tts",
+      "gemini-3.8-flash-tts"
+    ]);
+    expect(isGeminiTtsModel("gemini-3.8-flash-tts")).toBe(true);
+    expect(isGeminiTtsModel("gemini-2.5-pro-tts")).toBe(false);
+    expect(getStudioConfig({ GEMINI_TTS_MODEL: "unknown-model" }).model).toBe(DEFAULT_GEMINI_TTS_MODEL);
+  });
+
+  it("exposes the official 30 prebuilt voices and validates selected voices", () => {
+    expect(GEMINI_TTS_VOICES).toHaveLength(30);
+    expect(isGeminiTtsVoice("Kore")).toBe(true);
+    expect(isGeminiTtsVoice("Puck")).toBe(true);
+    expect(isGeminiTtsVoice("not-a-voice")).toBe(false);
+    expect(getStudioConfig({ GEMINI_TTS_VOICE: "not-a-voice" }).voice).toBe(DEFAULT_GEMINI_TTS_VOICE);
   });
 });
