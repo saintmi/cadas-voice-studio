@@ -42,7 +42,7 @@ export async function POST(request:NextRequest){
   }
   const durations=clips.map(c=>Math.round(wavDurationMs(c.wav))),wav=composeTimedWavFiles(clips,totalDurationMs);
   return new NextResponse(new Uint8Array(wav),{status:200,headers:{
-   "Content-Type":"audio/wav","Content-Disposition":"attachment; filename=\\"CADAS_Voiceover_Timeline.wav\\"","Cache-Control":"no-store",
+   "Content-Type":"audio/wav","Content-Disposition":'attachment; filename="CADAS_Voiceover_Timeline.wav"',"Cache-Control":"no-store",
    "X-TTS-Provider":provider,"X-TTS-Model":provider==="kokoro"?(process.env.KOKORO_TTS_MODEL??"kokoro"):provider==="mock"?"mock-audio":config.model,
    "X-TTS-Voice":voice,"X-TTS-Cues":String(cues.length),"X-TTS-Groups":String(groups.length),
    "X-TTS-Durations-Ms":durations.join(","),"X-TTS-Total-Duration-Ms":String(totalDurationMs),"X-TTS-Generation-Duration-Ms":String(Date.now()-started)
