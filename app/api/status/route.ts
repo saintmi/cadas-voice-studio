@@ -1,5 +1,5 @@
 import {NextRequest,NextResponse} from "next/server";
-import {getApiKeyStatus,getStudioConfig,verifyStudioPassword} from "@/lib/config";
+import {getApiKeyStatus,getStudioConfig,verifyStudioPassword,KOKORO_VOICES} from "@/lib/config";
 export const runtime="nodejs";
 export async function GET(request:NextRequest){
   if(!verifyStudioPassword(request.headers.get("x-studio-password")))return NextResponse.json({error:"Password studio tidak valid."},{status:401});
@@ -7,11 +7,13 @@ export async function GET(request:NextRequest){
     const config=getStudioConfig(),keyStatus=getApiKeyStatus(),keys=keyStatus.keys;
     const duplicateMessage=keyStatus.duplicates.length?" Duplikat dinonaktifkan otomatis: "+keyStatus.duplicates.map(x=>"GOOGLE_API_KEY_"+x.slot+" sama dengan GOOGLE_API_KEY_"+x.duplicateOf).join("; ")+".":"";
     const geminiReady=config.providerMode==="gemini"&&config.enabled&&config.internalStudioOnly&&keys.length>0;
-    const baseMessage=config.providerMode==="mock"?"Mode simulasi aktif; tidak ada permintaan ke Google.":geminiReady?"Gemini aktif untuk produksi internal operator dewasa; setiap job memakai project yang dipilih.":"Gemini terkunci. Periksa provider, aktivasi TTS, dan flag studio internal.";
+    const providers=["mock",...(config.kokoroReady?["kokoro"]:[]),...(geminiReady?["gemini"]:[])];
+    const baseMessage=config.kokoroReady?"Kokoro endpoint terhubung; suara US dan UK tersedia.":config.providerMode==="mock"?"Mode simulasi aktif; konfigurasi endpoint Kokoro diperlukan untuk audio AI.":"Gemini terkunci. Periksa provider, aktivasi TTS, dan flag studio internal.";
     return NextResponse.json({
-      provider:config.providerMode,model:config.model,voice:config.voice,language:"Bahasa Indonesia (deteksi otomatis)",
+      provider:config.providerMode,model:config.providerMode==="kokoro"?"kokoro":config.model,voice:config.voice,language:"English (US/UK) dan bahasa lain sesuai kemampuan model",
+      providers,voices:KOKORO_VOICES,kokoroReady:config.kokoroReady,
       keyCount:keys.length,keySlots:keys.map(x=>x.slot),duplicateSlots:keyStatus.duplicates,
-      geminiReady,enabled:config.providerMode==="mock"||geminiReady,internalStudioOnly:config.internalStudioOnly,
+      geminiReady,enabled:config.providerMode==="mock"||config.kokoroReady||geminiReady,internalStudioOnly:config.internalStudioOnly,
       message:baseMessage+duplicateMessage
     });
   }catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Konfigurasi tidak valid."},{status:500});}
