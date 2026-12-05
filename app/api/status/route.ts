@@ -13,7 +13,7 @@ export async function GET(request:NextRequest){
       provider:config.providerMode,model:config.providerMode==="kokoro"?"kokoro":config.model,voice:config.voice,language:"English (US/UK) dan bahasa lain sesuai kemampuan model",
       providers,voices:KOKORO_VOICES,kokoroReady:config.kokoroReady,
       keyCount:keys.length,keySlots:keys.map(x=>x.slot),duplicateSlots:keyStatus.duplicates,
-      geminiReady,enabled:config.providerMode==="mock"||config.kokoroReady||geminiReady,internalStudioOnly:config.internalStudioOnly,
+      geminiReady,enabled:true,internalStudioOnly:config.internalStudioOnly,
       message:baseMessage+duplicateMessage
     });
   }catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Konfigurasi tidak valid."},{status:500});}
