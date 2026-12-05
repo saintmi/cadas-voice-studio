@@ -15,7 +15,7 @@ export default function Home(){
   try{
    const response=await fetch("/api/status",{headers:{"x-studio-password":password}});
    const data=await response.json();if(!response.ok)throw new Error(data.error||"Tidak dapat masuk ke studio.");
-   setStatus(data);setCredentialSlot(data.keySlots?.[0]??1);const savedModel=localStorage.getItem("cadas-voice-model");const savedVoice=localStorage.getItem("cadas-voice-voice");setSelectedModel(data.models?.some((item:ModelOption)=>item.id===savedModel)?savedModel:data.model);setSelectedVoice(data.voices?.some((item:VoiceOption)=>item.id===savedVoice)?savedVoice:data.voice);setConnected(true);setNotice(data.message);
+   setStatus(data);setCredentialSlot(data.keySlots?.[0]??1);const savedModel=localStorage.getItem("cadas-voice-model");const savedVoice=localStorage.getItem("cadas-voice-voice");const rememberedModel=data.models?.find((item:ModelOption)=>item.id===savedModel)?.id;const rememberedVoice=data.voices?.find((item:VoiceOption)=>item.id===savedVoice)?.id;setSelectedModel(rememberedModel??data.model);setSelectedVoice(rememberedVoice??data.voice);setConnected(true);setNotice(data.message);
   }catch(e){setError(e instanceof Error?e.message:"Tidak dapat masuk ke studio.");}
  }
  useEffect(()=>{if(connected){localStorage.setItem("cadas-voice-model",selectedModel);localStorage.setItem("cadas-voice-voice",selectedVoice);}},[connected,selectedModel,selectedVoice]);
