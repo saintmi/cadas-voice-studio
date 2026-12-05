@@ -51,7 +51,7 @@ export async function POST(request:NextRequest){
     }
     const filename="cadas-voice-"+new Date().toISOString().replace(/[:.]/g,"-")+".wav";
     return new NextResponse(new Uint8Array(wav),{status:200,headers:{
-      "Content-Type":"audio/wav","Content-Disposition":"attachment; filename=\\""+filename+"\\"","Cache-Control":"no-store",
+      "Content-Type":"audio/wav","Content-Disposition":'attachment; filename="' + filename + '"',"Cache-Control":"no-store",
       "X-TTS-Provider":provider,"X-TTS-Model":provider==="kokoro"?(process.env.KOKORO_TTS_MODEL??"kokoro"):provider==="mock"?"mock-audio":config.model,
       "X-TTS-Voice":voice,"X-TTS-Segments":String(units.length),"X-TTS-Duration-Ms":String(Date.now()-started)
     }});
