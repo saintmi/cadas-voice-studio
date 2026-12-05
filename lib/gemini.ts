@@ -13,7 +13,7 @@ export async function synthesizeGemini(text:string,apiKey:string,paceHint?:strin
       model:config.model,
       input:"Read the following Indonesian narration in a warm, clear, friendly teacher voice. "+(paceHint ?? "Use a natural, moderate pace.")+" Preserve the exact wording; do not summarize, translate, add, or omit any words:\n\n"+text,
       response_format:{type:"audio"},
-      generation_config:{speech_config:[{voice:config.voice}]}
+      generation_config:{speech_config:[{voice:config.geminiVoice}]}
     })
   });
   if(!response.ok){const detail=await response.text();throw new Error("Google Gemini API "+response.status+": "+detail.slice(0,1200));}
