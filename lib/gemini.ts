@@ -1,5 +1,5 @@
-import { getStudioConfig, isGeminiTtsModel, isGeminiTtsVoice } from "@/lib/config";
-import { wrapPcmAsWav } from "@/lib/wav";
+import { getStudioConfig, isGeminiTtsModel, isGeminiTtsVoice } from "./config";
+import { wrapPcmAsWav } from "./wav";
 
 type AudioContent = { type?: string; data?: string; mime_type?: string; mimeType?: string };
 type InteractionsResponse = {
