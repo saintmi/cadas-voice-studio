@@ -62,3 +62,4 @@ npm test
 npm run typecheck
 npm run build
 \`\`\`
+\n\n## Kokoro voice service\n\nSee [KOKORO-TTS.md](docs/KOKORO-TTS.md) for the endpoint contract, voice list, deployment boundary, and smoke-test checklist. The application does not provision or pay for the inference host automatically.\n
