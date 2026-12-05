@@ -60,7 +60,8 @@ export function getStudioConfig(env: Record<string,string|undefined> = process.e
   const provider = (env.TTS_PROVIDER ?? "mock").toLowerCase();
   const providerMode: ProviderMode = provider === "gemini" ? "gemini" : provider === "kokoro" ? "kokoro" : "mock";
   const model = env.GEMINI_TTS_MODEL ?? "gemini-3.8-flash-lite-tts";
-  const voice = env.KOKORO_TTS_VOICE ?? env.GEMINI_TTS_VOICE ?? "af_heart";
+  const geminiVoice = env.GEMINI_TTS_VOICE ?? "Kore";
+  const voice = env.KOKORO_TTS_VOICE ?? "af_heart";
   const kokoroBaseUrl = (env.KOKORO_TTS_BASE_URL ?? "").trim().replace(/\\/+$/, "");
   const kokoroApiKey = env.KOKORO_TTS_API_KEY ?? "";
   const kokoroReady = Boolean(kokoroBaseUrl);
@@ -71,7 +72,7 @@ export function getStudioConfig(env: Record<string,string|undefined> = process.e
   const segmentMaxChars = Number(env.TTS_SEGMENT_MAX_CHARS ?? 3500);
   const maxSegments = Number(env.TTS_MAX_SEGMENTS ?? 12);
   return {
-    providerMode, model, voice, enabled, internalStudioOnly, password, kokoroBaseUrl, kokoroApiKey, kokoroReady,
+    providerMode, model, voice, geminiVoice, enabled, internalStudioOnly, password, kokoroBaseUrl, kokoroApiKey, kokoroReady,
     maxInputChars: Number.isFinite(maxInputChars) ? Math.max(1000, maxInputChars) : 30000,
     segmentMaxChars: Number.isFinite(segmentMaxChars) ? Math.min(6000, Math.max(500, segmentMaxChars)) : 3500,
     maxSegments: Number.isFinite(maxSegments) ? Math.min(20, Math.max(1, maxSegments)) : 12
