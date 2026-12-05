@@ -10,7 +10,7 @@ export async function GET(request:NextRequest){
     const providers=["mock",...(config.kokoroReady?["kokoro"]:[]),...(geminiReady?["gemini"]:[])];
     const baseMessage=config.kokoroReady?"Kokoro endpoint terhubung; suara US dan UK tersedia.":config.providerMode==="kokoro"?"Kokoro belum dikonfigurasi. Isi KOKORO_TTS_BASE_URL pada environment server.":config.providerMode==="mock"?"Mode simulasi aktif; konfigurasi endpoint Kokoro diperlukan untuk audio AI.":"Gemini terkunci. Periksa provider, aktivasi TTS, dan flag studio internal.";
     return NextResponse.json({
-      provider:config.providerMode,model:config.providerMode==="kokoro"?"kokoro":config.model,voice:config.voice,language:"English (US/UK) dan bahasa lain sesuai kemampuan model",
+      provider:config.providerMode,model:config.providerMode==="kokoro"?"kokoro":config.model,voice:config.voice,language:"English (US/UK)",
       providers,voices:KOKORO_VOICES,kokoroReady:config.kokoroReady,
       keyCount:keys.length,keySlots:keys.map(x=>x.slot),duplicateSlots:keyStatus.duplicates,
       geminiReady,enabled:true,internalStudioOnly:config.internalStudioOnly,
