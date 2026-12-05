@@ -24,7 +24,7 @@ Use a provider adapter so the studio is not coupled to a single model:
 
 `SpeechProvider.synthesize({ text, model, voice, style, format })`
 
-The Gemini adapter must be server-only and disabled by a configuration flag until the compliance gate is cleared. A mock provider may be used for UI and workflow development.
+The Kokoro adapter calls a separately hosted OpenAI-compatible inference endpoint from server-side code; model weights are never loaded by Vercel. The Gemini adapter must be server-only and disabled by a configuration flag until the compliance gate is cleared. A mock provider may be used for UI and workflow development.
 
 ## Job lifecycle
 
