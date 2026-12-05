@@ -18,7 +18,7 @@ export async function synthesizeGemini(
   const config = getStudioConfig();
   const model = isGeminiTtsModel(selectedModel) ? selectedModel : config.model;
   const voice = isGeminiTtsVoice(selectedVoice) ? selectedVoice : config.voice;
-  const style = paceHint ?? "Warm, clear, friendly teacher voice. Natural moderate pace, clear Indonesian pronunciation. Read the transcript verbatim; do not summarize, translate, add, or omit words.";
+  const style = paceHint ?? "Warm, clear, friendly teacher voice. Natural moderate pace and pronunciation appropriate to the transcript language. Read the transcript verbatim; do not summarize, translate, add, or omit words.";
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 120_000);
 
