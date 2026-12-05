@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inspectApiKeys, readApiKeys } from "../lib/config";
+import { getStudioConfig, inspectApiKeys, readApiKeys, KOKORO_VOICES } from "../lib/config";
 
 describe("readApiKeys", () => {
   it("reads numbered GOOGLE_API_KEY variables up to 152", () => {
@@ -46,5 +46,28 @@ describe("readApiKeys", () => {
 
   it("rejects indexes outside the supported range", () => {
     expect(() => readApiKeys({ GOOGLE_API_KEY_153: "too-many" })).toThrow(/1 sampai 152/i);
+  });
+});
+
+
+describe("Kokoro configuration", () => {
+  it("exposes Kokoro only when a server-side base URL is configured", () => {
+    expect(getStudioConfig({ TTS_PROVIDER: "kokoro" }).kokoroReady).toBe(false);
+    const config = getStudioConfig({ TTS_PROVIDER: "kokoro", KOKORO_TTS_BASE_URL: "https://tts.example.test/" });
+    expect(config.providerMode).toBe("kokoro");
+    expect(config.kokoroReady).toBe(true);
+    expect(config.kokoroBaseUrl).toBe("https://tts.example.test");
+  });
+
+  it("keeps Gemini Kore separate from the Kokoro default voice", () => {
+    const config = getStudioConfig({});
+    expect(config.voice).toBe("af_heart");
+    expect(config.geminiVoice).toBe("Kore");
+  });
+
+  it("provides distinct US and UK English voice presets", () => {
+    expect(KOKORO_VOICES.some(v => v.id === "af_heart")).toBe(true);
+    expect(KOKORO_VOICES.some(v => v.id === "bf_emma")).toBe(true);
+    expect(KOKORO_VOICES.some(v => v.id === "bm_george")).toBe(true);
   });
 });
