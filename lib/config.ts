@@ -12,7 +12,7 @@ function isPlaceholder(value: string): boolean {
   return !normalized || normalized.startsWith("replace-with-") || normalized.startsWith("paste-") || normalized.startsWith("your_") || normalized === "todo";
 }
 export function inspectApiKeys(env: Record<string, string | undefined> = process.env): ApiKeyReadResult {
-  const outOfRange = Object.keys(env).map(name => /^GOOGLE_API_KEY_(\\d+)$/.exec(name))
+  const outOfRange = Object.keys(env).map(name => /^GOOGLE_API_KEY_(\d+)$/.exec(name))
     .filter((match): match is RegExpExecArray => Boolean(match)).map(match => Number(match[1])).filter(slot => slot > 152 || slot < 1);
   if (outOfRange.length) throw new Error("Nomor GOOGLE_API_KEY harus berada pada rentang 1 sampai 152.");
   const indexed: ApiKeyEntry[] = [];
