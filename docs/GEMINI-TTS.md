@@ -28,7 +28,7 @@ The application can store up to 150 key values in \`GEMINI_API_KEYS_JSON\` and l
 
 ## Policy gate
 
-Google's Gemini API Additional Terms effective 23 March 2026 restrict use as part of an API Client directed toward or likely to be accessed by people under 18. CADAS serves school-age learners. This studio is adult-operated and is not installed in the student app, but whether making audio assets for later use in student materials is permitted must be confirmed in writing by Google. Live calls stay disabled until that confirmation is obtained.
+Google's Gemini API Additional Terms effective 23 March 2026 restrict use as part of an API Client directed toward or likely to be accessed by people under 18. CADAS serves school-age learners. This studio is adult-operated and is not installed in the student app, but the CADAS owner has confirmed that Google approval has been obtained. Production calls additionally require `GEMINI_POLICY_APPROVED=true` in the deployment environment as an explicit record of that confirmation.
 
 ## Official references
 
