@@ -1,4 +1,5 @@
 import {NextRequest,NextResponse} from "next/server";
+import {createHash,randomUUID} from "node:crypto";
 import {getApiKeys,getStudioConfig,isGeminiTtsModel,isGeminiTtsVoice} from "@/lib/config";
 import {isAuthorizedStudioRequest} from "@/lib/auth";
 import {synthesizeGemini} from "@/lib/gemini";
@@ -38,8 +39,11 @@ export async function POST(request:NextRequest){
    }
   }
   const durations=clips.map(c=>Math.round(wavDurationMs(c.wav))),wav=composeTimedWavFiles(clips,totalDurationMs);
+  const assetId=randomUUID(),checksum=createHash("sha256").update(wav).digest("hex");
+  const filename="CADAS_Voiceover_Timeline_"+assetId.slice(0,8)+".wav";
   return new NextResponse(new Uint8Array(wav),{status:200,headers:{
-   "Content-Type":"audio/wav","Content-Disposition":'attachment; filename="CADAS_Voiceover_Timeline.wav"',"Cache-Control":"no-store",
+   "Content-Type":"audio/wav","Content-Length":String(wav.length),"Content-Disposition":'attachment; filename="'+filename+'"',"Cache-Control":"no-store",
+   "X-CADAS-Asset-Id":assetId,"X-CADAS-Asset-Filename":filename,"X-CADAS-Asset-Sha256":checksum,"X-CADAS-Asset-Status":"generated",
    "X-TTS-Provider":config.providerMode,"X-TTS-Model":config.providerMode==="mock"?"mock-audio":model,
    "X-TTS-Voice":voice,"X-TTS-Cues":String(cues.length),"X-TTS-Groups":String(groups.length),
    "X-TTS-Durations-Ms":durations.join(","),"X-TTS-Total-Duration-Ms":String(totalDurationMs),"X-TTS-Generation-Duration-Ms":String(Date.now()-started)
