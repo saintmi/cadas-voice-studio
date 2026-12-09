@@ -51,12 +51,12 @@ describe("readApiKeys", () => {
 
 
 describe("Gemini TTS model and voice configuration", () => {
-  it("defaults to Flash-Lite and Kore", () => {
+  it("defaults to Flash-Lite and Charon", () => {
     const config = getStudioConfig({});
     expect(config.model).toBe(DEFAULT_GEMINI_TTS_MODEL);
     expect(config.voice).toBe(DEFAULT_GEMINI_TTS_VOICE);
     expect(config.model).toBe("gemini-3.8-flash-lite-tts");
-    expect(config.voice).toBe("Kore");
+    expect(config.voice).toBe("Charon");
   });
 
   it("allows only the two verified Gemini 3.8 TTS models", () => {
