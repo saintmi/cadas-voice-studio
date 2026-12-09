@@ -99,12 +99,13 @@ export function getStudioConfig(env: Record<string, string | undefined> = proces
   const enabled = parseBoolean(env.GEMINI_TTS_ENABLED);
   // This flag confirms adult-operator access only; it is not Google's legal approval.
   const internalStudioOnly = parseBoolean(env.GEMINI_INTERNAL_STUDIO_ONLY);
+  const policyApproved = parseBoolean(env.GEMINI_POLICY_APPROVED);
   const password = env.STUDIO_ACCESS_PASSWORD ?? "";
   const maxInputChars = Number(env.TTS_MAX_INPUT_CHARS ?? 30000);
   const segmentMaxChars = Number(env.TTS_SEGMENT_MAX_CHARS ?? 3500);
   const maxSegments = Number(env.TTS_MAX_SEGMENTS ?? 12);
   return {
-    providerMode, model, voice, enabled, internalStudioOnly, password,
+    providerMode, model, voice, enabled, internalStudioOnly, policyApproved, password,
     maxInputChars: Number.isFinite(maxInputChars) ? Math.max(1000, maxInputChars) : 30000,
     segmentMaxChars: Number.isFinite(segmentMaxChars) ? Math.min(6000, Math.max(500, segmentMaxChars)) : 3500,
     maxSegments: Number.isFinite(maxSegments) ? Math.min(20, Math.max(1, maxSegments)) : 12
