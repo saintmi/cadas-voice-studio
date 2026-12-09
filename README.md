@@ -49,14 +49,6 @@ Untuk Vercel, buka **Project → Settings → Environment Variables** dan gunaka
 
 Simpan key nyata hanya di \`.env.local\` atau Vercel Secret variables. Jangan commit key ke GitHub, issue, log, frontend, atau mengirimkannya melalui chat.
 
-## Policy gate
-
-Google Gemini API Additional Terms efektif 23 Maret 2026 membatasi penggunaan API sebagai bagian dari API Client yang ditujukan kepada atau kemungkinan diakses individu di bawah 18 tahun. CADAS digunakan oleh siswa usia sekolah. Studio ini adalah alat authoring internal untuk operator dewasa, bukan runtime TTS siswa; namun penggunaan untuk menghasilkan aset yang kemudian dipakai di materi siswa harus mendapat klarifikasi tertulis Google terlebih dahulu. Maka integrasi Gemini dinonaktifkan secara default.
-
-Google juga melarang upaya mengakali batas API. Memiliki banyak project tidak dengan sendirinya memberi izin untuk menggabungkan kuota Free Tier menjadi satu pool produksi. Tidak ada automatic project rotation atau perpindahan ketika 429. Minta persetujuan eksplisit Google untuk pola pemakaian lintas project.
-
-Free Tier dapat menggunakan konten permintaan dan keluaran untuk peningkatan produk Google. Jangan kirim data pribadi siswa, data akademik individual, atau informasi rahasia.
-
 ## Commands
 
 \`\`\`bash
