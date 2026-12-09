@@ -6,7 +6,7 @@ CADAS Voice Studio is an internal authoring tool operated by adult staff. It is 
 
 The studio produces reviewable audio assets. A generated asset is not considered approved until a human operator listens to it and accepts it.
 
-**Compliance gate:** the current Gemini API Additional Terms (effective 23 March 2026) prohibit use of Gemini API / Google AI Studio as part of an API Client directed toward or likely to be accessed by people under 18. Whether an adult-only authoring studio may generate audio assets subsequently placed in CADAS student materials requires written clarification from Google. Gemini production calls remain disabled until that question is resolved.
+**Compliance gate:** the current Gemini API Additional Terms (effective 23 March 2026) prohibit use of Gemini API / Google AI Studio as part of an API Client directed toward or likely to be accessed by people under 18. The CADAS owner has confirmed that Google approval for this authoring use has been obtained. Production remains fail-closed unless `GEMINI_POLICY_APPROVED=true` is explicitly recorded in the deployment environment; this flag records the owner confirmation and is not itself evidence supplied by Google.
 
 ## Main workflow
 
