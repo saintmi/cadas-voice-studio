@@ -1,12 +1,12 @@
 # CADAS Voice Studio
 
-Studio internal untuk produksi narasi pembelajaran CADAS.
+Studio internal untuk produksi narasi pembelajaran CADAS, dengan API server-to-server untuk orkestrasi dan penyimpanan aset oleh CADAS.
 
 ## Default engine
 
 - Default model: \`gemini-3.8-flash-lite-tts\` (Flash-Lite)
 - Alternative model: \`gemini-3.8-flash-tts\` (higher expressive fidelity)
-- Default prebuilt voice: \`Kore\` (30 official prebuilt voice options are selectable in the studio)
+- Default prebuilt voice: \`Charon\` (30 official prebuilt voice options are selectable in the studio)
 - Bahasa: Bahasa Indonesia; dideteksi otomatis dari naskah.
 - Output: WAV 16-bit PCM, default 24 kHz mono.
 - API: Gemini Developer API v1beta Interactions endpoint dengan structured speech metadata.
@@ -20,7 +20,7 @@ Studio internal untuk produksi narasi pembelajaran CADAS.
 - Mendukung format env bernomor \`GOOGLE_API_KEY_1\` sampai \`GOOGLE_API_KEY_152\`.
 - Setiap job memilih satu nomor key secara eksplisit; tidak ada auto-rotation ketika 429.
 - Naskah panjang dipisah menjadi segmen, disintesis berurutan, lalu digabung dengan jeda 280 ms.
-- Hasil dapat dipreview dan diunduh. Audio saat ini tidak disimpan permanen oleh server.
+- Hasil dapat dipreview dan diunduh. Pada mode operator mandiri, WAV dikirim sebagai respons unduhan dan tidak disimpan permanen oleh Voice Studio. Jika dipanggil melalui backend CADAS, CADAS menyimpan WAV ke Blob dan metadata job ke Neon.
 
 ## Local setup
 
@@ -30,7 +30,7 @@ cp .env.example .env.local
 npm run dev
 \`\`\`
 
-Atur \`STUDIO_ACCESS_PASSWORD\` ke secret acak minimal 16 karakter. Default provider adalah \`mock\`; mode ini menghasilkan nada uji, bukan suara AI.
+Atur \`STUDIO_ACCESS_PASSWORD\` ke secret acak minimal 16 karakter. Default provider adalah \`mock\`; mode ini menghasilkan nada uji, bukan suara AI. Produksi CADAS harus memakai provider Gemini dan memeriksa status readiness sebelum job dijalankan.
 
 ## API key format
 
