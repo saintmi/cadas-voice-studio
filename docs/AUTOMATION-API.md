@@ -41,7 +41,7 @@ JSON body:
 ```
 Returns a WAV file.
 
-Both generation routes validate model and voice server-side, enforce text limits, stop on quota errors, and never rotate projects automatically.
+Both generation routes validate model and voice server-side, enforce text limits, stop on quota errors, and never rotate projects automatically. Gemini generation additionally requires `TTS_PROVIDER=gemini`, `GEMINI_TTS_ENABLED=true`, `GEMINI_INTERNAL_STUDIO_ONLY=true`, `GEMINI_POLICY_APPROVED=true`, and at least one configured Google API key.
 
 ## CADAS Video 1 pilot
 
