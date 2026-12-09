@@ -21,7 +21,7 @@ export async function POST(request:NextRequest){
     const started=Date.now();let wav:Buffer;
     if(config.providerMode==="mock")wav=createMockWav(Math.max(1,Math.min(8,segments.length*1.4)));
     else{
-      if(!config.enabled||!config.internalStudioOnly)return NextResponse.json({error:"Gemini belum diaktifkan untuk studio internal operator dewasa."},{status:423});
+      if(!config.enabled||!config.internalStudioOnly||!config.policyApproved)return NextResponse.json({error:"Gemini terkunci. Pastikan TTS aktif, studio internal, dan GEMINI_POLICY_APPROVED=true."},{status:423});
       const keys=getApiKeys(),slot=Number(body.credentialSlot??keys[0]?.slot),selected=keys.find(k=>k.slot===slot);
       if(!selected)return NextResponse.json({error:"Pilih nomor GOOGLE_API_KEY yang terkonfigurasi."},{status:400});
       const parts:Buffer[]=[];for(const segment of segments)parts.push(await synthesizeGemini(segment,selected.key,undefined,model,voice));
