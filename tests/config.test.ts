@@ -57,6 +57,11 @@ describe("Gemini TTS model and voice configuration", () => {
     expect(config.voice).toBe(DEFAULT_GEMINI_TTS_VOICE);
     expect(config.model).toBe("gemini-3.8-flash-lite-tts");
     expect(config.voice).toBe("Charon");
+    expect(config.policyApproved).toBe(false);
+  });
+
+  it("records the explicit policy approval flag", () => {
+    expect(getStudioConfig({ GEMINI_POLICY_APPROVED: "true" }).policyApproved).toBe(true);
   });
 
   it("allows only the two verified Gemini 3.8 TTS models", () => {
