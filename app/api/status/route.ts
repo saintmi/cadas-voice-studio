@@ -14,7 +14,7 @@ export async function GET(request:NextRequest){
       models:GEMINI_TTS_MODELS,voices:GEMINI_TTS_VOICES,
       keyCount:keys.length,keySlots:keys.map(x=>x.slot),duplicateSlots:keyStatus.duplicates,
       geminiReady,enabled:config.providerMode==="mock"||geminiReady,internalStudioOnly:config.internalStudioOnly,
-      automationEnabled:process.env.CADAS_AUTOMATION_TOKEN?.length>=32,
+      automationEnabled:Boolean(process.env.CADAS_AUTOMATION_TOKEN && process.env.CADAS_AUTOMATION_TOKEN.length>=32),
       message:baseMessage+duplicateMessage
     });
   }catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Konfigurasi tidak valid."},{status:500});}
