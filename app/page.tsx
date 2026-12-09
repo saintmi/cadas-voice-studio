@@ -4,11 +4,11 @@ type ModelOption={id:string;label:string;description:string};type VoiceOption={i
 export default function Home(){
  const [password,setPassword]=useState("");const [passwordVisible,setPasswordVisible]=useState(false);
  const [connected,setConnected]=useState(false);const [status,setStatus]=useState<StudioStatus|null>(null);
- const [credentialSlot,setCredentialSlot]=useState(1);const [selectedModel,setSelectedModel]=useState("gemini-3.8-flash-lite-tts");const [selectedVoice,setSelectedVoice]=useState("Kore");const [text,setText]=useState("");const [srtText,setSrtText]=useState("");
+ const [credentialSlot,setCredentialSlot]=useState(1);const [selectedModel,setSelectedModel]=useState("gemini-3.8-flash-lite-tts");const [selectedVoice,setSelectedVoice]=useState("Charon");const [text,setText]=useState("");const [srtText,setSrtText]=useState("");
  const [busy,setBusy]=useState(false);const [voiceoverBusy,setVoiceoverBusy]=useState(false);
  const [error,setError]=useState("");const [notice,setNotice]=useState("");
  const [audioUrl,setAudioUrl]=useState("");const [audioName,setAudioName]=useState("cadas-voice.wav");
- const [voiceoverUrl,setVoiceoverUrl]=useState("");const [voiceoverName,setVoiceoverName]=useState("CADAS_H01_Narasi_Kore_Timeline.wav");
+ const [voiceoverUrl,setVoiceoverUrl]=useState("");const [voiceoverName,setVoiceoverName]=useState("CADAS_H01_Narasi_Charon_Timeline.wav");
 
  async function connect(){
   setError("");
@@ -63,7 +63,7 @@ export default function Home(){
   </header>
   <div style={{marginBottom:24}}><h1 className="title">Buat narasi yang siap dipakai.</h1><p className="sub">Produksi audio untuk video penjelasan, materi HTML, instruksi, dan konten pembelajaran CADAS.</p></div>
   {status?.provider==="gemini"&&!status.geminiReady&&<div className="notice warning">Gemini terkunci. {status.message}</div>}
-  {status?.provider==="mock"&&<div className="notice warning">Mode simulasi aktif. Audio yang dibuat berupa nada uji, bukan suara Kore/Gemini.</div>}
+  {status?.provider==="mock"&&<div className="notice warning">Mode simulasi aktif. Audio yang dibuat berupa nada uji, bukan suara Gemini.</div>}
   {status?.provider==="gemini"&&status.internalStudioOnly&&<div className="notice warning">Panggilan Gemini dibatasi untuk operator dewasa melalui studio internal; siswa tidak mengakses API atau mengirim data. Flag ini bukan persetujuan hukum khusus Google mengenai distribusi aset audio pada materi anak.</div>}
   {notice&&<div className="notice">{notice}</div>}{error&&<div className="notice error">{error}</div>}
 
@@ -93,10 +93,10 @@ export default function Home(){
    <aside className="stack">
     <section className="panel"><h2>03 · Pengaturan suara</h2><p className="hint">Default produksi yang dipilih untuk CADAS.</p>
      <div className="field"><label>Model AI TTS</label><select value={selectedModel} onChange={e=>setSelectedModel(e.target.value)}>{(status?.models||[]).map(item=><option value={item.id} key={item.id}>{item.label}</option>)}</select><p className="small">{status?.models?.find(item=>item.id===selectedModel)?.description||"Model TTS Gemini."}</p></div>
-     <div className="field"><label>Suara / voice</label><select value={selectedVoice} onChange={e=>setSelectedVoice(e.target.value)}>{(status?.voices||[]).map(item=><option value={item.id} key={item.id}>{item.id} · {item.style}</option>)}</select><p className="small">Default Kore. Pilihan suara mengikuti katalog resmi Gemini TTS.</p></div>
+     <div className="field"><label>Suara / voice</label><select value={selectedVoice} onChange={e=>setSelectedVoice(e.target.value)}>{(status?.voices||[]).map(item=><option value={item.id} key={item.id}>{item.id} · {item.style}</option>)}</select><p className="small">Default Charon. Pilihan suara mengikuti katalog resmi Gemini TTS.</p></div>
      <div className="field"><label>Bahasa</label><input readOnly value={status?.language||"Bahasa Indonesia (deteksi otomatis)"}/></div>
      {status?.provider==="gemini"&&<div className="field"><label>Project Google AI Studio · pilih manual</label><select value={credentialSlot} onChange={e=>setCredentialSlot(Number(e.target.value))}>{status.keySlots.map(slot=><option value={slot} key={slot}>Project / GOOGLE_API_KEY_{slot}</option>)}</select><p className="small">Satu job menggunakan satu project. Jika terkena kuota/429, job berhenti tanpa berpindah project.</p></div>}
-     <div className="divider"/><div className="metrics"><div className="metric"><b>{status?.keyCount||0}</b><span>Key terkonfigurasi</span></div><div className="metric"><b>{status?.provider==="gemini"?"API":"Mock"}</b><span>Provider</span></div><div className="metric"><b>Kore</b><span>Suara default</span></div></div>
+     <div className="divider"/><div className="metrics"><div className="metric"><b>{status?.keyCount||0}</b><span>Key terkonfigurasi</span></div><div className="metric"><b>{status?.provider==="gemini"?"API":"Mock"}</b><span>Provider</span></div><div className="metric"><b>Charon</b><span>Suara default</span></div></div>
     </section>
     <section className="panel"><h2>04 · Pemeriksaan mutu</h2><p className="hint">Audio harus diperiksa sebelum dipakai pada materi atau video pembelajaran.</p>
      <div className="checks">{["Pelafalan angka, istilah, dan tanda baca benar","Tidak ada kata yang hilang atau ditambahkan","Tempo, intonasi, serta jeda nyaman didengar","Awal dan akhir segmen tidak terpotong","Audio final sudah didengar ulang reviewer"].map(label=><label className="check" key={label}><input type="checkbox"/><span>{label}</span></label>)}</div>
@@ -104,6 +104,6 @@ export default function Home(){
     </section>
    </aside>
   </div>
-  <footer className="foot">CADAS Voice Studio · alat internal operator · kredensial hanya dipakai server-side · audio tidak disimpan permanen server.</footer>
+  <footer className="foot">CADAS Voice Studio · alat internal operator · kredensial hanya dipakai server-side · mode unduhan operator tidak disimpan permanen di server; CADAS menyimpan hasil melalui API backend.</footer>
  </main>;
 }
