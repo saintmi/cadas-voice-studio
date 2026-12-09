@@ -1,12 +1,13 @@
 import {NextRequest,NextResponse} from "next/server";
-import {getApiKeys,getStudioConfig,isGeminiTtsModel,isGeminiTtsVoice,verifyStudioPassword} from "@/lib/config";
+import {getApiKeys,getStudioConfig,isGeminiTtsModel,isGeminiTtsVoice} from "@/lib/config";
+import {isAuthorizedStudioRequest} from "@/lib/auth";
 import {synthesizeGemini} from "@/lib/gemini";
 import {groupSrtCues,parseSrt} from "@/lib/srt";
 import {composeTimedWavFiles,createMockWav,wavDurationMs} from "@/lib/wav";
 export const runtime="nodejs";
 export const maxDuration=300;
 export async function POST(request:NextRequest){
- if(!verifyStudioPassword(request.headers.get("x-studio-password")))return NextResponse.json({error:"Password studio tidak valid."},{status:401});
+ if(!isAuthorizedStudioRequest(request))return NextResponse.json({error:"Akses studio tidak sah."},{status:401});
  try{
   const config=getStudioConfig(),body=await request.json() as {srtText?:string;credentialSlot?:number;model?:string;voice?:string};
   const srtText=typeof body.srtText==="string"?body.srtText:"";
