@@ -47,7 +47,7 @@ Raw API credentials must not appear in these tables in plaintext. See [Key secur
 ## Deployment shape
 
 - Web UI: Vercel.
-- Server endpoints: authenticated server-side routes only.
+- Server endpoints: operator-password routes plus token-authenticated server-to-server automation routes. Automation credentials remain server-side and are never exposed to student clients.
 - Persistent job metadata: database adapter; database provider is a deployment decision, not hard-coded.
 - Audio: object-storage adapter; do not rely on Vercel's ephemeral filesystem for durable files.
 - Authentication: allowlisted adult operators.
