@@ -1,8 +1,9 @@
 import {NextRequest,NextResponse} from "next/server";
-import {GEMINI_TTS_MODELS,GEMINI_TTS_VOICES,getApiKeyStatus,getStudioConfig,verifyStudioPassword} from "@/lib/config";
+import {GEMINI_TTS_MODELS,GEMINI_TTS_VOICES,getApiKeyStatus,getStudioConfig} from "@/lib/config";
+import {isAuthorizedStudioRequest} from "@/lib/auth";
 export const runtime="nodejs";
 export async function GET(request:NextRequest){
-  if(!verifyStudioPassword(request.headers.get("x-studio-password")))return NextResponse.json({error:"Password studio tidak valid."},{status:401});
+  if(!isAuthorizedStudioRequest(request))return NextResponse.json({error:"Akses studio tidak sah."},{status:401});
   try{
     const config=getStudioConfig(),keyStatus=getApiKeyStatus(),keys=keyStatus.keys;
     const duplicateMessage=keyStatus.duplicates.length?" Duplikat dinonaktifkan otomatis: "+keyStatus.duplicates.map(x=>"GOOGLE_API_KEY_"+x.slot+" sama dengan GOOGLE_API_KEY_"+x.duplicateOf).join("; ")+".":"";
@@ -13,6 +14,7 @@ export async function GET(request:NextRequest){
       models:GEMINI_TTS_MODELS,voices:GEMINI_TTS_VOICES,
       keyCount:keys.length,keySlots:keys.map(x=>x.slot),duplicateSlots:keyStatus.duplicates,
       geminiReady,enabled:config.providerMode==="mock"||geminiReady,internalStudioOnly:config.internalStudioOnly,
+      automationEnabled:process.env.CADAS_AUTOMATION_TOKEN?.length>=32,
       message:baseMessage+duplicateMessage
     });
   }catch(error){return NextResponse.json({error:error instanceof Error?error.message:"Konfigurasi tidak valid."},{status:500});}
