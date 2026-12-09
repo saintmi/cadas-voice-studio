@@ -42,7 +42,7 @@ export const GEMINI_TTS_VOICES = [
 ] as const;
 
 export const DEFAULT_GEMINI_TTS_MODEL = "gemini-3.8-flash-lite-tts";
-export const DEFAULT_GEMINI_TTS_VOICE = "Kore";
+export const DEFAULT_GEMINI_TTS_VOICE = "Charon";
 
 export function isGeminiTtsModel(value: unknown): value is typeof GEMINI_TTS_MODELS[number]["id"] {
   return typeof value === "string" && GEMINI_TTS_MODELS.some(model => model.id === value);
