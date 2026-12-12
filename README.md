@@ -1,58 +1,29 @@
 # CADAS Voice Studio
 
-Studio internal untuk produksi narasi pembelajaran CADAS, dengan API server-to-server untuk orkestrasi dan penyimpanan aset oleh CADAS.
+Internal adult-operated service for producing draft narration audio for CADAS lessons. It is not a student-facing application and does not expose public TTS endpoints.
 
-## Default engine
+## Local development
 
-- Default model: \`gemini-3.8-flash-lite-tts\` (Flash-Lite)
-- Alternative model: \`gemini-3.8-flash-tts\` (higher expressive fidelity)
-- Default prebuilt voice: \`Charon\` (30 official prebuilt voice options are selectable in the studio)
-- Bahasa: Bahasa Indonesia; dideteksi otomatis dari naskah.
-- Output: WAV 16-bit PCM, default 24 kHz mono.
-- API: Gemini Developer API v1beta Interactions endpoint dengan structured speech metadata.
-
-## Fitur
-
-- Aplikasi Next.js dengan password operator.
-- Mode \`mock\` untuk menguji UI dan pipeline tanpa memanggil Google.
-- Model dan voice dapat dipilih terpisah pada setiap job; pilihan terakhir disimpan pada browser operator.
-- Daftar model dibatasi pada dua model Gemini 3.8 TTS yang diverifikasi. Voice dropdown menggunakan 30 prebuilt voices resmi Gemini.
-- Mendukung format env bernomor \`GOOGLE_API_KEY_1\` sampai \`GOOGLE_API_KEY_152\`.
-- Setiap job memilih satu nomor key secara eksplisit; tidak ada auto-rotation ketika 429.
-- Naskah panjang dipisah menjadi segmen, disintesis berurutan, lalu digabung dengan jeda 280 ms.
-- Hasil dapat dipreview dan diunduh. Pada mode operator mandiri, WAV dikirim sebagai respons unduhan dan tidak disimpan permanen oleh Voice Studio. Jika dipanggil melalui backend CADAS, CADAS menyimpan WAV ke Blob dan metadata job ke Neon.
-
-## Local setup
-
-\`\`\`bash
+```bash
 npm install
 cp .env.example .env.local
 npm run dev
-\`\`\`
+```
 
-Atur \`STUDIO_ACCESS_PASSWORD\` ke secret acak minimal 16 karakter. Default provider adalah \`mock\`; mode ini menghasilkan nada uji, bukan suara AI. Produksi CADAS harus memakai provider Gemini dan memeriksa status readiness sebelum job dijalankan.
+The default provider should remain `mock` for local workflow development. Mock output is a test tone, not generated speech. Real Gemini requests are server-side only and remain disabled until the external policy approval gate is documented.
 
-## API key format
+## Service boundary
 
-Format yang disarankan mengikuti file .env yang sudah Anda miliki:
+Voice Studio currently returns WAV bytes and response metadata to a trusted CADAS backend. It does not persist audio for later retrieval. CADAS-side durable storage, job/asset registry, and full authoring UI integration must not be described as complete without a verified end-to-end smoke test.
 
-\`\`\`env
-GOOGLE_API_KEY_1=AIza...
-GOOGLE_API_KEY_2=AIza...
-GOOGLE_API_KEY_3=AIza...
-# continue through GOOGLE_API_KEY_152
-\`\`\`
+Never place provider keys, automation tokens, or Vercel bypass secrets in browser code, student HTML, Git, or logs.
 
-Aplikasi membaca key bernomor 1–152, mengabaikan baris placeholder/ kosong, menjaga nomor slot asli saat sebagian nomor kosong, dan tidak mengirim nilai key ke browser. Nomor yang sama tidak boleh berisi key duplikat. Jika tidak ada variabel bernomor, format lama \`GEMINI_API_KEYS_JSON\` tetap didukung sebagai fallback.
+## Central documentation
 
-Untuk Vercel, buka **Project → Settings → Environment Variables** dan gunakan fitur paste/import beberapa environment variables dari clipboard. Vercel saat ini mendokumentasikan batas hingga 1.000 environment variables per environment per project dan ukuran gabungan maksimum 64 KB untuk deployment Node.js. 152 key lazimnya masih di bawah kedua batas itu, tetapi cek ukuran total env lainnya juga. Setelah disimpan, buat deployment baru agar nilainya aktif.
+All architecture, API, integration, TTS provider policy, security, and deployment documentation is maintained in [cadas-video-production/docs/integration/voice-studio](https://github.com/saintmi/cadas-video-production/tree/main/docs/integration/voice-studio).
 
-Simpan key nyata hanya di \`.env.local\` atau Vercel Secret variables. Jangan commit key ke GitHub, issue, log, frontend, atau mengirimkannya melalui chat.
+This repository contains service code only. Its `docs/README.md` is a pointer; do not maintain duplicate documentation here.
 
-## Commands
+## Verification
 
-\`\`\`bash
-npm test
-npm run typecheck
-npm run build
-\`\`\`
+Run `npm test`, `npm run typecheck`, and `npm run build`. Check the latest [GitHub Actions workflows](https://github.com/saintmi/cadas-voice-studio/actions) for the exact commit before reporting a PASS.
