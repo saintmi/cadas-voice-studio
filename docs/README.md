@@ -7,4 +7,4 @@ The maintained documentation for CADAS Voice Studio is centralized in:
 
 This repository is the Voice Studio application/codebase, not the documentation source of truth. Do not create or maintain duplicate policy, integration, TTS, deployment, or security documentation here.
 
-The existing files in this `docs/` directory are retained temporarily as migration sources. They are not deleted until the central copies, references, CI, and owner review are complete.
+The seven pre-consolidation documents have been copied to `cadas-video-production/docs/integration/voice-studio/` and verified against the pre-migration Git baseline. This repository now retains only this pointer; the original baseline remains available for rollback.
