@@ -50,7 +50,7 @@ describe("readApiKeys", () => {
 });
 
 
-describe("Gemini TTS model and voice configuration", () => {
+describe("Gemini-first provider defaults", () => {\n  it("defaults to real Gemini and ignores legacy feature-lock flags", () => {\n    const config = getStudioConfig({ GEMINI_TTS_ENABLED: "false", GEMINI_INTERNAL_STUDIO_ONLY: "false" });\n    expect(config.providerMode).toBe("gemini");\n    expect(config.enabled).toBe(true);\n    expect(config.internalStudioOnly).toBe(true);\n  });\n});\n\ndescribe("Gemini TTS model and voice configuration", () => {
   it("defaults to Flash-Lite and Charon", () => {
     const config = getStudioConfig({});
     expect(config.model).toBe(DEFAULT_GEMINI_TTS_MODEL);
