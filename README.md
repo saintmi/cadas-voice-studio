@@ -10,7 +10,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-The default provider should remain `mock` for local workflow development. Mock output is a test tone, not generated speech. Real Gemini requests are server-side only and remain disabled until the external policy approval gate is documented.
+Gemini TTS is the default provider. Configure `GOOGLE_API_KEY_1` (or `GEMINI_API_KEYS_JSON`) as a server-side environment secret and set a strong `STUDIO_ACCESS_PASSWORD`. The mock provider is available only when explicitly selected with `TTS_PROVIDER=mock`; its output is a test tone, never production narration. Real Gemini requests are server-side only.
 
 ## Service boundary
 
