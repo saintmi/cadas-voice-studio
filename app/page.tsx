@@ -59,10 +59,10 @@ export default function Home(){
  const count=text.length;const segments=Math.max(1,Math.ceil(count/3500));
  return <main className="wrap">
   <header className="top"><div className="brand"><div className="logo">C</div><div><div className="eyebrow">CADAS · CONTENT PRODUCTION</div><div style={{fontWeight:800,fontSize:20}}>Voice Studio</div></div></div>
-   <span className="status">{status?.provider==="mock"?"SIMULATION MODE":status?.geminiReady?"GEMINI READY":"GEMINI LOCKED"}</span>
+   <span className="status">{status?.provider==="mock"?"SIMULATION MODE":status?.geminiReady?"GEMINI READY":"API KEY NEEDED"}</span>
   </header>
   <div style={{marginBottom:24}}><h1 className="title">Buat narasi yang siap dipakai.</h1><p className="sub">Produksi audio untuk video penjelasan, materi HTML, instruksi, dan konten pembelajaran CADAS.</p></div>
-  {status?.provider==="gemini"&&!status.geminiReady&&<div className="notice warning">Gemini terkunci. {status.message}</div>}
+  {status?.provider==="gemini"&&!status.geminiReady&&<div className="notice warning">Gemini belum dapat digunakan. {status.message}</div>}
   {status?.provider==="mock"&&<div className="notice warning">Mode simulasi aktif. Audio yang dibuat berupa nada uji, bukan suara Gemini.</div>}
   {status?.provider==="gemini"&&status.internalStudioOnly&&<div className="notice warning">Panggilan Gemini dibatasi untuk operator dewasa melalui studio internal; siswa tidak mengakses API atau mengirim data. Flag ini bukan persetujuan hukum khusus Google mengenai distribusi aset audio pada materi anak.</div>}
   {notice&&<div className="notice">{notice}</div>}{error&&<div className="notice error">{error}</div>}
