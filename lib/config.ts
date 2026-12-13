@@ -92,13 +92,13 @@ export function getApiKeyStatus(): ApiKeyReadResult { return inspectApiKeys(proc
 export function getApiKeys(): ApiKeyEntry[] { return getApiKeyStatus().keys; }
 
 export function getStudioConfig(env: Record<string, string | undefined> = process.env) {
-  const provider = (env.TTS_PROVIDER ?? "mock").toLowerCase();
+  const provider = (env.TTS_PROVIDER ?? "gemini").toLowerCase();
   const providerMode: ProviderMode = provider === "gemini" ? "gemini" : "mock";
   const model = isGeminiTtsModel(env.GEMINI_TTS_MODEL) ? env.GEMINI_TTS_MODEL : DEFAULT_GEMINI_TTS_MODEL;
   const voice = isGeminiTtsVoice(env.GEMINI_TTS_VOICE) ? env.GEMINI_TTS_VOICE : DEFAULT_GEMINI_TTS_VOICE;
-  const enabled = parseBoolean(env.GEMINI_TTS_ENABLED);
+  const enabled = true; // Legacy GEMINI_TTS_ENABLED is ignored; provider availability is determined by API keys.
   // This flag confirms adult-operator access only; it is not Google's legal approval.
-  const internalStudioOnly = parseBoolean(env.GEMINI_INTERNAL_STUDIO_ONLY);
+  const internalStudioOnly = true; // Access is enforced by operator password or machine token, not a second feature flag.
   const password = env.STUDIO_ACCESS_PASSWORD ?? "";
   const maxInputChars = Number(env.TTS_MAX_INPUT_CHARS ?? 30000);
   const segmentMaxChars = Number(env.TTS_SEGMENT_MAX_CHARS ?? 3500);
